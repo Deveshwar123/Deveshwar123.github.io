@@ -254,6 +254,18 @@ html[data-motion='reduced'] .hero-art::before { animation: none; display: none; 
 }
 .stage { display: none; }
 
+/* The in-flow beats become the pinned story when the tier is chosen. Until then
+   they are hidden (space kept) so that switch cannot shift visible content (CLS).
+   Failsafes: main.js adds story-settled when no story will start, and the
+   animation reveals them after 6s even if no script ever runs. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  html.js:not([data-tier], .story-settled, [data-motion='reduced']) .beats {
+    visibility: hidden;
+    animation: beats-failsafe 0s 6s forwards;
+  }
+}
+@keyframes beats-failsafe { to { visibility: visible; } }
+
 /* ---------- Journey: story tiers ---------- */
 
 /* The story keeps the visitor's place itself (resize re-anchors to the same

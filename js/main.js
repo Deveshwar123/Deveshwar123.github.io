@@ -61,15 +61,17 @@ async function startStory() {
   const tier = chooseTier();
   if (story) { attempt('journey teardown', () => story.destroy()); story = null; }
   root.removeAttribute('data-tier');
-  if (tier === 'static') { refreshNav(); return; }
+  if (tier === 'static') { root.classList.add('story-settled'); refreshNav(); return; }
   await Promise.all([fontsSettled, firstPaint]);
   if (!current()) return;
   const mod = await attemptAsync('journey module', () => import('./journey.js'));
-  if (!mod || !current()) return;
+  if (!mod) { root.classList.add('story-settled'); return; }
+  if (!current()) return;
   const result = await attemptAsync('journey', () => mod.createStory({ cfg, tier, report, current }));
   if (!current()) return;
   story = result;
   if (story) root.setAttribute('data-tier', story.tier);
+  else root.classList.add('story-settled');
   refreshNav();
 }
 

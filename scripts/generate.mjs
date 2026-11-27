@@ -128,7 +128,7 @@ ${M.deployApproved ? R.html`  <link rel="canonical" href="${M.deployUrl}">\n  <m
   <meta property="og:image:alt" content="${M.socialImageAlt}">
   <meta name="twitter:card" content="summary_large_image">
   <script>${R.raw(themeInit)}</script>
-  <link rel="preload" href="assets/fonts/dm-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/journey.css">

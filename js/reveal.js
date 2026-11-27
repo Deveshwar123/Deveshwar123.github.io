@@ -71,7 +71,7 @@ export function initReveals(cfg) {
     setTimeout(() => {
       unsplit(container);
       container.querySelectorAll('[data-split]').forEach(unsplit);
-    }, cfg.motion.durations.reveal + 600);
+    }, cfg.motion.durations.reveal + 1200);
   }
 
   for (const el of lineTargets) {

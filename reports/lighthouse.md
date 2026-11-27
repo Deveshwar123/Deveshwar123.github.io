@@ -10,10 +10,10 @@ Lighthouse 13.5.0, Google Chrome 158.0.8127.37, headless, three cold runs per pr
 | Accessibility | 100 | 100 – 100 | meets target |
 | Best Practices | 100 | 100 – 100 | meets target |
 | SEO | 100 | 100 – 100 | meets target |
-| LCP | 0.42 s | 0.42 s – 0.43 s | meets target |
+| LCP | 0.45 s | 0.45 s – 0.46 s | meets target |
 | CLS | 0.000 | 0.000 – 0.000 | meets target |
 | TBT | 0 ms | 0 ms – 0 ms | meets target |
-| FCP | 0.33 s | 0.33 s – 0.33 s | meets target |
+| FCP | 0.43 s | 0.42 s – 0.43 s | meets target |
 
 Audits below 0.9 in any run: unminified-javascript, unused-javascript, cache-insight, image-delivery-insight, network-dependency-tree-insight, render-blocking-insight
 
@@ -21,13 +21,13 @@ Audits below 0.9 in any run: unminified-javascript, unused-javascript, cache-ins
 
 | Metric | Median | Range | Target |
 |---|---|---|---|
-| Performance | 99 | 99 – 99 | meets target |
+| Performance | 98 | 98 – 99 | meets target |
 | Accessibility | 100 | 100 – 100 | meets target |
 | Best Practices | 100 | 100 – 100 | meets target |
 | SEO | 100 | 100 – 100 | meets target |
-| LCP | 1.88 s | 1.88 s – 1.88 s | meets target |
+| LCP | 1.95 s | 1.95 s – 1.96 s | meets target |
 | CLS | 0.000 | 0.000 – 0.000 | meets target |
 | TBT | 0 ms | 0 ms – 0 ms | meets target |
-| FCP | 1.29 s | 1.29 s – 1.29 s | meets target |
+| FCP | 1.73 s | 1.66 s – 1.73 s | meets target |
 
 Audits below 0.9 in any run: unminified-javascript, unused-javascript, cache-insight, image-delivery-insight, network-dependency-tree-insight, render-blocking-insight

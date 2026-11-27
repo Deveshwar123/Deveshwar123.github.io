@@ -25,12 +25,23 @@
 .hero-name {
   width: fit-content;
   max-width: 100%;
-  font-size: clamp(1.8rem, 3.55vw, 4.75rem);
-  line-height: 0.96;
-  letter-spacing: -0.035em;
-  font-weight: 450;
+  font-size: clamp(2.2rem, 4.5vw, 6rem);
+  line-height: 0.94;
+  letter-spacing: -0.028em;
+  font-weight: 600;
 }
 .hero-name-line { display: block; }
+/* Soft entrance after the loader: each name line fades in, rising 10px and
+   unblurring. CSS only and only with motion allowed; with no script or reduced
+   motion the name is simply there. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  html.js:not([data-motion='reduced']) .hero-name-line {
+    animation: name-in 900ms var(--ease-soft) both;
+    animation-delay: calc(var(--name-delay, 0.25s) + var(--n, 0) * 140ms);
+  }
+  html.js:not([data-motion='reduced']) .hero-name-line + .hero-name-line { --n: 1; }
+}
+@keyframes name-in { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } }
 .hero-name-line + .hero-name-line { color: var(--ink-soft); }
 .hero-name:focus { outline: none; }
 .hero-subtitle {
@@ -212,7 +223,7 @@ html[data-motion='reduced'] .hero-art::before { animation: none; display: none; 
   .hero-projects a { padding-inline: 12px; }
   .hero-visual { width: min(100%, 540px); margin-inline: auto; }
   .hero-art { aspect-ratio: 1.62; }
-  .hero-name { font-size: clamp(2rem, 12.1vw, 4rem); }
+  .hero-name { font-size: clamp(2.5rem, 14.4vw, 4.75rem); }
   .hero-subtitle { margin-top: 0; }
 }
 
@@ -223,7 +234,7 @@ html[data-motion='reduced'] .hero-art::before { animation: none; display: none; 
   padding-block: var(--section-pad);
 }
 .journey-head { text-align: center; margin-bottom: var(--s6); }
-.journey-title { font-size: clamp(2rem, 4vw, 3.5rem); }
+.journey-title { font-size: clamp(2.375rem, 4.5vw, 4rem); letter-spacing: -0.018em; }
 .journey-intro { margin: var(--s2) auto 0; max-width: 52ch; color: var(--ink-soft); }
 .beats {
   display: grid;
@@ -241,7 +252,7 @@ html[data-motion='reduced'] .hero-art::before { animation: none; display: none; 
 }
 .beat-art { width: 100%; height: auto; }
 .beat-caption { max-width: 46ch; }
-.beat-title { font-size: clamp(1.75rem, 3vw, 2.5rem); margin: var(--s1) 0 var(--s2); }
+.beat-title { font-size: clamp(2rem, 3.3vw, 2.875rem); font-weight: 600; margin: var(--s1) 0 var(--s2); }
 .beat-caption p:not(.kicker) { color: var(--ink-soft); }
 /* One layer, one skill: the layer's name, the skill, then the proof. */
 .layer-list { display: grid; gap: var(--s2); margin-top: var(--s3); }
@@ -329,7 +340,7 @@ html[data-tier='compact'] .layer-list { grid-template-columns: 1fr 1fr; gap: 8px
 html[data-tier='compact'] .layer-list li { flex-direction: column; gap: 0; padding-left: 10px; }
 html[data-tier='compact'] .layer-skill { font-size: var(--text-small); }
 html[data-tier='compact'] .layer-text { font-size: 0.8125rem; }
-html[data-tier='compact'] .beat-title { font-size: 1.5rem; margin: 4px 0 6px; }
+html[data-tier='compact'] .beat-title { font-size: 1.75rem; margin: 4px 0 6px; }
 html[data-tier='compact'] .beat-caption p:not(.kicker) { font-size: var(--text-small); }
 
 html[data-tier='full'] .stage,

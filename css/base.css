@@ -30,13 +30,21 @@ body {
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);
-  font-weight: 400;
-  line-height: 1.08;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.012em;
+  font-kerning: normal;
+  font-feature-settings: 'liga', 'kern', 'lnum';
   margin: 0;
   text-wrap: balance;
 }
 p, ul, ol, dl, dd, figure { margin: 0; }
+/* Theme changes ease on text instead of snapping. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='reduced']) :is(body, h1, h2, h3, h4, p, li, dt, dd) {
+    transition: color var(--dur-state) var(--ease-soft);
+  }
+}
 /* Long single words (URLs, names) may break rather than force sideways scrolling
    at 320px wide or with enlarged text. */
 h1, h2, h3, h4, p, li, dd, dt, a, span { overflow-wrap: anywhere; }
@@ -158,7 +166,7 @@ html.no-js .site-header, .site-header.is-scrolled {
   gap: 10px;
   min-height: 44px;
   text-decoration: none;
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 1.0625rem;
   letter-spacing: 0.02em;
 }
@@ -336,7 +344,7 @@ section[id], article[id], li[id] { scroll-margin-top: calc(var(--header-h) + var
   padding-block: var(--s5) calc(var(--s5) + env(safe-area-inset-bottom));
 }
 .footer-inner { display: grid; gap: var(--s3); grid-template-columns: 1fr; }
-.footer-name { font-family: var(--font-display); font-size: 1.25rem; }
+.footer-name { font-family: var(--font-body); font-size: 1.25rem; }
 .footer-note { color: var(--muted); font-size: var(--text-small); max-width: var(--measure); }
 .footer-controls { display: flex; flex-wrap: wrap; gap: var(--s3); }
 @media (min-width: 860px) {

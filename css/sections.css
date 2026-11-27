@@ -6,7 +6,7 @@
 .after > .section:last-child { padding-bottom: var(--section-pad); }
 
 .section-head { display: grid; gap: var(--s1); margin-bottom: var(--s5); }
-.section-title { font-size: clamp(2.125rem, 4.2vw, 3.75rem); }
+.section-title { font-size: clamp(2.5rem, 4.8vw, 4.25rem); letter-spacing: -0.018em; }
 .section-title:focus { outline: none; }
 
 .bullets { display: grid; gap: 10px; }
@@ -62,7 +62,7 @@
   background: var(--surface);
 }
 .stat-value {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: clamp(2.5rem, 5vw, 4.25rem);
   line-height: 1;
   font-variant-numeric: tabular-nums lining-nums;
@@ -79,7 +79,7 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
-.education-name { font-size: clamp(1.5rem, 2.4vw, 2rem); margin-top: 4px; }
+.education-name { font-size: clamp(1.75rem, 2.7vw, 2.25rem); margin-top: 4px; }
 .education-degree { font-size: 1.125rem; }
 .education-honors { display: flex; flex-wrap: wrap; gap: var(--s1); margin-top: var(--s1); }
 .education-honors li {
@@ -134,7 +134,7 @@ html.has-timeline .timeline::before { background: var(--border-strong); }
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
-.role-org { font-size: clamp(1.5rem, 2.4vw, 2rem); }
+.role-org { font-size: clamp(1.75rem, 2.7vw, 2.25rem); font-weight: 600; }
 .role-card .meta { margin: 6px 0 var(--s2); }
 .role-title { color: var(--ink); }
 .role-card .chips { margin-top: var(--s3); }
@@ -163,7 +163,7 @@ html.has-timeline .timeline::before { background: var(--border-strong); }
   box-shadow: var(--shadow);
   scroll-margin-top: calc(var(--header-h) + var(--s2));
 }
-.project-title { font-size: clamp(2rem, 3.6vw, 3rem); }
+.project-title { font-size: clamp(2.375rem, 4vw, 3.5rem); letter-spacing: -0.015em; font-weight: 600; }
 .project-title:focus { outline: none; }
 .project-text .meta { margin: 6px 0 var(--s3); }
 /* A competition result shown in place of a role: its own copper line with a
@@ -196,7 +196,7 @@ html.has-timeline .timeline::before { background: var(--border-strong); }
    README excerpt floating in the middle. */
 .more { margin-top: var(--s6); }
 .more-head { display: grid; gap: var(--s1); margin-bottom: var(--s4); }
-.more-title { font-size: clamp(1.75rem, 2.8vw, 2.375rem); }
+.more-title { font-size: clamp(2rem, 3.1vw, 2.625rem); }
 .more-intro { max-width: var(--measure); color: var(--muted); }
 .more-profile { display: inline-flex; align-items: center; gap: 6px; color: var(--copper); text-underline-offset: 3px; white-space: nowrap; }
 .more-profile .glyph { width: 15px; height: 15px; }
@@ -253,7 +253,7 @@ html[data-motion='reduced'] .repo-window { transition: none; }
 html[data-motion='reduced'] .repo:hover .repo-window, html[data-motion='reduced'] .repo:focus-within .repo-window { transform: none; }
 
 .repo-body { display: flex; flex: 1; flex-direction: column; padding: var(--s4); }
-.repo-title { font-size: clamp(1.5rem, 2.2vw, 1.875rem); }
+.repo-title { font-size: clamp(1.75rem, 2.5vw, 2.125rem); font-weight: 600; }
 .repo-summary { margin-top: var(--s1); color: var(--ink-soft); }
 .repo-points { display: grid; gap: 8px; margin-top: var(--s2); }
 .repo-points li { position: relative; padding-left: 22px; color: var(--muted); font-size: var(--text-small); }
@@ -315,7 +315,7 @@ html[data-motion='reduced'] .repo:hover .repo-window, html[data-motion='reduced'
 /* ---------- Skills ---------- */
 .skills-intro { max-width: var(--measure); color: var(--ink-soft); margin: calc(-1 * var(--s3)) 0 var(--s4); }
 .skills-body { display: grid; gap: var(--s4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.skill-group-title { font-size: 1.5rem; margin-bottom: var(--s2); }
+.skill-group-title { font-size: 1.75rem; font-weight: 600; margin-bottom: var(--s2); }
 .skill-items { display: grid; gap: var(--s1); }
 .skill {
   display: flex;
@@ -371,7 +371,7 @@ html[data-motion='reduced'] .repo:hover .repo-window, html[data-motion='reduced'
 }
 .smd { border-radius: var(--radius-sm); }
 .smd::before { content: ''; flex: none; width: 10px; height: 6px; border: 1.25px solid var(--gold); border-radius: 1px; }
-.ic { border-radius: 4px; padding: 14px 16px; position: relative; font-family: var(--font-display); font-size: 1.125rem; }
+.ic { border-radius: 4px; padding: 14px 16px; position: relative; font-family: var(--font-body); font-size: 1.125rem; }
 .ic::before, .ic::after {
   content: '';
   position: absolute;
@@ -408,7 +408,7 @@ html[data-motion='reduced'] .repo:hover .repo-window, html[data-motion='reduced'
   border-top: 1px solid var(--border);
 }
 .activity-glyph { width: 28px; height: 28px; color: var(--copper); margin-top: 4px; }
-.activity-org { font-size: 1.25rem; }
+.activity-org { font-size: 1.5rem; font-weight: 600; }
 .activity-body .meta { margin-top: 4px; }
 .activity-desc { margin-top: 6px; color: var(--ink-soft); }
 @media (max-width: 859px) { .activities { grid-template-columns: 1fr; } }
@@ -436,11 +436,11 @@ html[data-motion='reduced'] .repo:hover .repo-window, html[data-motion='reduced'
 .closing-art .art-led-core { fill: var(--led); }
 .closing-art .art-led circle { transition: opacity var(--dur-reveal) var(--ease-ui) var(--dur-reveal); }
 .closing-art.is-armed:not(.is-drawn) .art-led circle { opacity: 0; }
-.contact-title { font-size: clamp(2.5rem, 6vw, 5.5rem); margin: var(--s1) 0 var(--s5); }
+.contact-title { font-size: clamp(2.875rem, 6.6vw, 6.25rem); letter-spacing: -0.022em; margin: var(--s1) 0 var(--s5); }
 .contact-email { display: grid; justify-items: center; gap: var(--s2); }
 .contact-label { font-size: var(--text-kicker); letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
 .email-address {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: clamp(1.25rem, 2.6vw, 2rem);
   user-select: all;
   -webkit-user-select: all;
@@ -460,15 +460,15 @@ html[data-motion='reduced'] .repo:hover .repo-window, html[data-motion='reduced'
 
 /* ---------- Reveals (only after reveal.js marks the page) ---------- */
 html.has-reveals .reveal-line { display: block; }
-html.has-reveals [data-reveal]:not(.is-revealed) .reveal-line > span { opacity: 0; transform: translateY(24px); }
+html.has-reveals [data-reveal]:not(.is-revealed) .reveal-line > span { opacity: 0; transform: translateY(10px); filter: blur(6px); }
 html.has-reveals [data-reveal] .reveal-line > span {
   display: inline-block;
-  transition: opacity var(--dur-reveal) var(--ease-ui), transform var(--dur-reveal) var(--ease-ui);
-  transition-delay: calc(var(--i, 0) * 60ms);
+  transition: opacity var(--dur-soft) var(--ease-soft), transform var(--dur-soft) var(--ease-soft), filter var(--dur-soft) var(--ease-soft);
+  transition-delay: calc(var(--i, 0) * 90ms);
 }
-html.has-reveals [data-reveal]:not(.is-revealed) .reveal-unit { opacity: 0; transform: translateY(24px); }
+html.has-reveals [data-reveal]:not(.is-revealed) .reveal-unit { opacity: 0; transform: translateY(10px); filter: blur(6px); }
 html.has-reveals [data-reveal] .reveal-unit {
-  transition: opacity var(--dur-reveal) var(--ease-ui), transform var(--dur-reveal) var(--ease-ui);
+  transition: opacity var(--dur-soft) var(--ease-soft), transform var(--dur-soft) var(--ease-soft), filter var(--dur-soft) var(--ease-soft);
   transition-delay: var(--d, 0ms);
 }
 
@@ -852,7 +852,7 @@ html[data-motion='reduced'] .interest { transform: none !important; }
 .contact:has(.scene.is-live) .contact-art { opacity: 0; }
 .contact-art .art-board { stroke: #ff8a85; }
 .contact-panel { width: min(100%, 900px); margin-inline: auto; padding: var(--s5) var(--s4); background: color-mix(in srgb, var(--world-surface) 96%, transparent); border: 1px solid color-mix(in srgb, var(--world-accent) 35%, transparent); border-radius: var(--radius-lg); box-shadow: 0 0 80px -10px rgb(255 70 90 / 0.35); }
-.contact .contact-title { margin-bottom: var(--s4); font-size: clamp(2.25rem, 5vw, 4.25rem); }
+.contact .contact-title { margin-bottom: var(--s4); font-size: clamp(2.625rem, 5.6vw, 4.75rem); }
 .contact { padding-block: var(--section-pad); }
 
 @media print { .scene, .contact-art { display: none; } }

@@ -22,9 +22,22 @@ const LIFT_MAX = 340;
 // A touch of ease at both ends of every stroke, mostly linear in between.
 const stroke = (p) => 0.62 * p + 0.38 * smoothstep(p);
 
-export function initSignature({ introRan = false } = {}) {
+export function initSignature(opts = {}) {
   const root = document.querySelector('.sig');
   if (!root) return;
+  try {
+    setup(root, opts);
+  } catch (err) {
+    // Whatever went wrong, show the finished signature and never leave Skip hanging.
+    console.warn('[portfolio] signature animation unavailable; showing it finished.', err);
+    root.classList.remove('is-live');
+    root.classList.add('is-done');
+    const skip = document.querySelector('.hero-skip');
+    if (skip) hideSkip(skip);
+  }
+}
+
+function setup(root, { introRan = false }) {
   const svg = root.querySelector('.sig-svg');
   const hand = root.querySelector('.sig-hand');
   const skip = document.querySelector('.hero-skip');
@@ -36,7 +49,7 @@ export function initSignature({ introRan = false } = {}) {
   const navigation = performance.getEntriesByType('navigation')[0];
   const settled = () => root.classList.add('is-done');
 
-  if (motionMode().reduced || location.hash || scrollY > 2 || navigation?.type === 'back_forward') {
+  if (motionMode().reduced || location.hash || scrollY > 40 || navigation?.type === 'back_forward') {
     settled();
     return;
   }
@@ -44,10 +57,27 @@ export function initSignature({ introRan = false } = {}) {
   let raf = 0;
   let live = false;
   let offMotion = () => {};
+  // Measured once and on resize, never per frame (no forced layout while drawing).
+  const metrics = { s: 1, w: 560 };
+  const measure = () => {
+    const w = svg.clientWidth || 560;
+    metrics.w = w;
+    metrics.s = vb && vb.width ? w / vb.width : 1;
+  };
+  measure();
+  const resizer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+  resizer?.observe(svg);
+  const fail = (err) => {
+    console.warn('[portfolio] signature animation stopped; showing it finished.', err);
+    try { complete(); } catch { /* ignore */ }
+    root.classList.add('is-done');
+    if (skip) skip.hidden = true;
+  };
 
   function complete() {
     cancelAnimationFrame(raf);
     offMotion();
+    resizer?.disconnect();
     for (const el of [...lines, ...nibs]) {
       el.style.removeProperty('stroke-dasharray');
       el.style.removeProperty('stroke-dashoffset');
@@ -123,10 +153,13 @@ export function initSignature({ introRan = false } = {}) {
 
     const t0 = performance.now();
     const frame = (now) => {
+      try { step(now); } catch (err) { fail(err); }
+    };
+    const step = (now) => {
       const elapsed = now - t0;
-      const rect = svg.getBoundingClientRect();
-      const s = rect.width / vb.width || 1;
-      const toPx = (pt) => ({ x: (pt.x - vb.x) * s, y: (pt.y - vb.y) * s });
+      const rect = { width: metrics.w };
+      const s = metrics.s || 1;
+      const toPx = (pt) => ({ x: (pt.x - (vb?.x ?? 0)) * s, y: (pt.y - (vb?.y ?? 0)) * s });
       const handScale = clamp(rect.width / 560, 0.5, 0.92);
       let tip;
       let lift = 0;
@@ -151,7 +184,7 @@ export function initSignature({ introRan = false } = {}) {
           const from = i === 0 ? null : toPx(ends[i - 1]);
           const to = toPx(begins[i]);
           const g = i === 0 ? smoothstep(clamp((elapsed) / APPROACH_MS)) : smoothstep(clamp((elapsed - seg.t0) / (seg.start - seg.t0)));
-          const origin = from ?? { x: to.x + rect.width * 0.34, y: to.y - rect.width * 0.16 };
+          const origin = from ?? { x: to.x + rect.width * 0.36, y: to.y + rect.width * 0.22 };
           tip = { x: origin.x + (to.x - origin.x) * g, y: origin.y + (to.y - origin.y) * g };
           lift = Math.sin(Math.PI * g) * (i === 0 ? 0 : 1);
           if (i === 0) lift = 0.6 * (1 - g);
@@ -173,7 +206,7 @@ export function initSignature({ introRan = false } = {}) {
         const e = g * g * (3 - 2 * g);
         const last = toPx(ends[ends.length - 1]);
         tx = last.x + e * rect.width * 0.5;
-        ty = last.y - e * rect.width * 0.2 - 6 * Math.sin(Math.PI * Math.min(1, g * 2)) * s;
+        ty = last.y + e * rect.width * 0.3 - 6 * Math.sin(Math.PI * Math.min(1, g * 2)) * s;
         alpha = 1 - e;
         rot = -2 * e;
       } else {
@@ -185,8 +218,8 @@ export function initSignature({ introRan = false } = {}) {
       }
       hand0.x = tx;
       hand0.y = ty;
-      // the tip sits at (30, 330) in the hand's own box
-      hand.style.transform = `translate(${(tx - 30).toFixed(2)}px, ${(ty - 330).toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${handScale.toFixed(3)})`;
+      // the tip sits at (30, 30) in the hand's own box
+      hand.style.transform = `translate(${(tx - 30).toFixed(2)}px, ${(ty - 30).toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${handScale.toFixed(3)})`;
       hand.style.opacity = String(alpha.toFixed(3));
 
       if (elapsed >= total) { complete(); return; }
@@ -195,11 +228,15 @@ export function initSignature({ introRan = false } = {}) {
     raf = requestAnimationFrame(frame);
   }
 
+  function startSafe() {
+    try { start(); } catch (err) { fail(err); }
+  }
+
   if (introRan) {
     document.addEventListener('portfolio:intro-end', (e) => {
-      if (e.detail?.skipped) { settled(); hideSkip(skip); } else start();
+      if (e.detail?.skipped) { settled(); hideSkip(skip); } else startSafe();
     }, { once: true });
   } else {
-    start();
+    startSafe();
   }
 }

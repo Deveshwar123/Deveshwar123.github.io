@@ -104,3 +104,14 @@ test.describe('phone', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   });
 });
+
+test('if the animation throws, the finished signature shows and Skip does not hang', async ({ page }) => {
+  await page.addInitScript(() => {
+    SVGGeometryElement.prototype.getTotalLength = () => { throw new Error('boom'); };
+  });
+  await page.goto('/');
+  await expect(page.locator('.sig')).toHaveClass(/is-done/, { timeout: 4000 });
+  await expect(page.locator('.sig-svg')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.sig-hand')).toBeHidden();
+  await expect(page.locator('.hero-skip')).toBeHidden();
+});

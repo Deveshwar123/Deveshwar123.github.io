@@ -46,6 +46,16 @@ export function runIntro({ cfg }) {
     loader.parentElement.style.removeProperty('--intro-duration');
     offMotion();
     document.dispatchEvent(new CustomEvent('portfolio:intro-end', { detail: { skipped } }));
+    // If the signature never took over (script failure), don't leave Skip hanging.
+    if (!skipped) {
+      setTimeout(() => {
+        const sig = document.querySelector('.sig');
+        if (sig && !sig.classList.contains('is-live') && !sig.classList.contains('is-done')) {
+          sig.classList.add('is-done');
+          hideSkip(skip);
+        }
+      }, 1000);
+    }
   }
 
   const offMotion = onMotionChange(({ reduced, paused }) => { if (reduced || paused) finish(); });

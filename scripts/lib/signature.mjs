@@ -13,7 +13,7 @@ const r1 = (n) => Math.round(n * 10) / 10;
 export const L = {
   e: [[0, 5], [6, 13], [14, 19], [21, 22], [23, 29], [18, 35], [10, 37], [4, 32], [2, 22], [3, 11], [9, 3], [17, 1], [24, 4], [29, 10]],
   v: [[0, 30], [5, 37], [11, 31], [15, 14], [19, 2], [24, 7], [29, 20], [35, 33], [41, 36], [44, 32]],
-  s: [[0, 4], [5, 15], [10, 27], [13, 34], [13, 28], [9, 21], [8, 13], [12, 5], [19, 2], [26, 4], [30, 9]],
+  s: [[0, 2], [5, 14], [9, 27], [12, 36, 1], [13, 27], [14, 17], [11, 8], [6, 4], [3, 8], [8, 12], [16, 10], [24, 10]],
   h: [[0, 2], [7, 38], [14, 76], [20, 97], [22, 103], [18, 104], [14, 94], [12, 68], [10, 38], [9, 6], [9, 0], [10, 8], [14, 24], [21, 34], [28, 30], [29, 15], [29, 5], [33, 1], [39, 6]],
   w: [[0, 30], [5, 37], [11, 31], [14, 14], [18, 2], [22, 8], [26, 24], [29, 34], [32, 24], [36, 8], [41, 2], [46, 8], [51, 22], [57, 33], [63, 36], [66, 32]],
   a: [[16, 30], [9, 36], [3, 31], [0, 20], [2, 8], [9, 1], [16, 6], [19, 18], [21, 34], [21, 20], [22, 7], [26, 1], [32, 5]],
@@ -33,8 +33,8 @@ export const CAP = {
   V: [
     // 1: a flick at the top-left, then one long stroke to the base
     [[-10, 104], [0, 113], [13, 106], [24, 72], [34, 32], [42, 3]],
-    // 2: up the right arm, over a loop, down into the 'a'
-    [[42, 3], [50, 30], [62, 80], [74, 108], [87, 116], [97, 106], [92, 92], [82, 94], [80, 107], [89, 103], [95, 72], [95, 40], [93, 14], [97, 6]],
+    // 2: up the right arm to a clean point; the 'a' starts after a pen lift
+    [[42, 3], [51, 30], [62, 70], [73, 104], [78, 112]],
   ],
 };
 
@@ -43,10 +43,11 @@ export function spline(pts, tension = 1) {
   const p = pts;
   let d = `M${r1(p[0][0])} ${r1(p[0][1])}`;
   for (let i = 0; i < p.length - 1; i++) {
-    const p0 = p[i - 1] ?? p[i];
     const p1 = p[i];
     const p2 = p[i + 1];
-    const p3 = p[i + 2] ?? p2;
+    // A point flagged with a third value is a sharp cusp: no smoothing through it.
+    const p0 = p1[2] ? p1 : (p[i - 1] ?? p1);
+    const p3 = p2[2] ? p2 : (p[i + 2] ?? p2);
     const k = tension / 6;
     const c1 = [p1[0] + (p2[0] - p0[0]) * k, p1[1] + (p2[1] - p0[1]) * k];
     const c2 = [p2[0] - (p3[0] - p1[0]) * k, p2[1] - (p3[1] - p1[1]) * k];
@@ -99,9 +100,8 @@ export function buildSignature() {
   CAP.V.forEach((pts, i) => {
     push({ id: `V${i}`, ...mk(pts.map(([x, y]) => place(base2, x + vx0, y))), speed: i === 0 ? 0.62 : 0.55 }, { lift: i === 0 ? 1 : 0 });
   });
-  const vEnd = place(base2, 97 + vx0, 6);
-  const w2 = word(vx0 + 97, base2, [...'ankeswaram'], { joinFrom: vEnd, speed: 1.5 });
-  w2.strokes.forEach((s) => push(s));
+  const w2 = word(vx0 + 54, base2, [...'ankeswaram'], { joinFrom: null, speed: 1.5 });
+  w2.strokes.forEach((s, i) => push(s, i === 0 ? { lift: 1 } : {}));
 
   // ---- Swash: a long underline sweeping back under the name -------------------------
   const sx = w2.end[0];
@@ -112,9 +112,9 @@ export function buildSignature() {
     [sx - 60, base2 + 25],
     [sx - 240, base2 + 23],
     [sx - 420, base2 + 14],
-    [sx - 540, base2 + 2],
-    [vx0 + 10, base2 - 16],
-    [vx0 - 14, base2 - 40],
+    [sx - 520, base2 + 9],
+    [vx0 + 20, base2 + 4],
+    [vx0 - 40, base2 - 16],
   ];
   push({ id: 'swash', ...mk(swash), speed: 1.1 }, { lift: 0 });
 

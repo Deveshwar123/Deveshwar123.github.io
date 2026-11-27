@@ -6,7 +6,7 @@
 .after > .section:last-child { padding-bottom: var(--section-pad); }
 
 .section-head { display: grid; gap: var(--s1); margin-bottom: var(--s5); }
-.section-title { font-size: clamp(2.5rem, 4.8vw, 4.25rem); letter-spacing: -0.018em; }
+.section-title { font-size: clamp(2.5rem, 4.8vw, 4.25rem); }
 .section-title:focus { outline: none; }
 
 .bullets { display: grid; gap: 10px; }
@@ -163,7 +163,7 @@ html.has-timeline .timeline::before { background: var(--border-strong); }
   box-shadow: var(--shadow);
   scroll-margin-top: calc(var(--header-h) + var(--s2));
 }
-.project-title { font-size: clamp(2.375rem, 4vw, 3.5rem); letter-spacing: -0.015em; font-weight: 600; }
+.project-title { font-size: clamp(2.375rem, 4vw, 3.5rem); font-weight: 600; }
 .project-title:focus { outline: none; }
 .project-text .meta { margin: 6px 0 var(--s3); }
 /* A competition result shown in place of a role: its own copper line with a
@@ -436,7 +436,7 @@ html[data-motion='reduced'] .repo:hover .repo-window, html[data-motion='reduced'
 .closing-art .art-led-core { fill: var(--led); }
 .closing-art .art-led circle { transition: opacity var(--dur-reveal) var(--ease-ui) var(--dur-reveal); }
 .closing-art.is-armed:not(.is-drawn) .art-led circle { opacity: 0; }
-.contact-title { font-size: clamp(2.875rem, 6.6vw, 6.25rem); letter-spacing: -0.022em; margin: var(--s1) 0 var(--s5); }
+.contact-title { font-size: clamp(2.875rem, 6.6vw, 6.25rem); margin: var(--s1) 0 var(--s5); }
 .contact-email { display: grid; justify-items: center; gap: var(--s2); }
 .contact-label { font-size: var(--text-kicker); letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
 .email-address {
@@ -857,3 +857,12 @@ html[data-motion='reduced'] .interest { transform: none !important; }
 
 @media print { .scene, .contact-art { display: none; } }
 @media (forced-colors: active) { .crt-bezel { transform: none; } }
+
+/* Short lead paragraphs read in the legible cursive; dense bullets, labels, dates
+   and numbers stay in DM Sans / mono where long lines need the clearest letterforms. */
+:is(.hero-subtitle, .journey-intro, .skills-intro, .more-intro, .repo-summary) {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(1.3rem, 1.5vw, 1.5rem);
+  line-height: 1.5;
+}

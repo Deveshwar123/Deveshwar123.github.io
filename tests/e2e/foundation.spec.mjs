@@ -166,19 +166,21 @@ test.describe('header without JavaScript', () => {
   }
 });
 
-// PF-5: from 1730 px up, the name grew past its column and "Vankeswaram" lost its "m".
-test('the hero name keeps each word whole at every width from 320 to 2560 px', async ({ page }) => {
+// PF-5 (was: "Vankeswaram" lost its "m" at wide screens). The name is now a signature
+// SVG, so the same guarantee is that the whole signature stays inside its heading and
+// the viewport at every width, and the heading keeps both words for assistive tech.
+test('the hero signature stays whole inside the viewport at every width from 320 to 2560 px', async ({ page }) => {
   await page.goto('/');
-  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('heading', { level: 1, name: 'Deveshwar Vankeswaram' })).toBeAttached();
   const broken = [];
   for (let width = 320; width <= 2560; width += 40) {
     await page.setViewportSize({ width, height: 900 });
-    const lines = await page.locator('.hero-name-line').evaluateAll((els) => els.map((el) => {
-      const r = document.createRange();
-      r.selectNodeContents(el);
-      return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
-    }));
-    if (lines.some((n) => n > 1)) broken.push(width);
+    const box = await page.locator('.sig-svg').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const h = el.closest('h1').getBoundingClientRect();
+      return { left: r.left, right: r.right, hLeft: h.left, hRight: h.right, vw: document.documentElement.clientWidth };
+    });
+    if (box.left < -1 || box.right > box.vw + 1 || box.right > box.hRight + 1 || box.left < box.hLeft - 1) broken.push(width);
   }
   expect(broken).toEqual([]);
 });

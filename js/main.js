@@ -3,6 +3,7 @@
 // leaves the static page (content, links and static art) untouched.
 
 import { runIntro } from './intro.js';
+import { initSignature } from './signature.js';
 import { initTheme } from './theme.js';
 import { initMotion, motionMode, onMotionChange } from './motion.js';
 import { initNav, refreshNav, restoreHash } from './nav.js';
@@ -27,7 +28,8 @@ async function attemptAsync(name, fn) {
 // --- Essentials first: theme, motion mode, navigation -------------------------
 attempt('theme', () => initTheme(cfg));
 attempt('motion', () => initMotion(cfg));
-attempt('intro', () => runIntro({ cfg }));
+const introRan = attempt('intro', () => runIntro({ cfg }));
+attempt('signature', () => initSignature({ introRan: Boolean(introRan) }));
 attempt('nav', () => initNav(cfg));
 attempt('contact', () => initContact(cfg));
 document.querySelector('.footer-controls')?.removeAttribute('hidden');

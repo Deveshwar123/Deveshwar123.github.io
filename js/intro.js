@@ -1,10 +1,27 @@
 import { motionMode, onMotionChange } from './motion.js';
 
+// Hide the skip control without dropping keyboard focus: if it had focus, the
+// heading takes it (no scroll), so the next Tab continues from the hero.
+export function hideSkip(skip) {
+  if (!skip || skip.hidden) return;
+  const hadFocus = document.activeElement === skip;
+  skip.hidden = true;
+  if (!hadFocus) return;
+  const target = document.getElementById('hero-name') ?? document.getElementById('main');
+  if (!target) return;
+  if (!target.hasAttribute('tabindex')) {
+    target.setAttribute('tabindex', '-1');
+    target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+  }
+  target.focus({ preventScroll: true });
+}
+
+// Returns true when the loader intro started, false when it was skipped outright.
 export function runIntro({ cfg }) {
   const { duration, expiry } = cfg.motion.intro;
   const navigation = performance.getEntriesByType('navigation')[0];
   if (navigation?.type !== 'navigate' || location.hash || scrollY > 2 ||
-      motionMode().reduced || performance.now() + duration > expiry) return;
+      motionMode().reduced || performance.now() + duration > expiry) return false;
 
   const loader = document.querySelector('.hero-loader');
   const skip = document.querySelector('.hero-skip');
@@ -16,15 +33,19 @@ export function runIntro({ cfg }) {
         (event.type === 'pointerdown' || event.key === 'Enter' || event.key === ' ')) return;
     finish();
   };
-  function finish() {
+  // The signature (js/signature.js) keeps the skip control until it is drawn,
+  // so only the loader ends here unless the visitor pressed skip itself.
+  function finish(event) {
+    const skipped = event?.type === 'click';
     clearTimeout(timer);
     for (const type of events) removeEventListener(type, stop, true);
     document.removeEventListener('portfolio:navigate', finish);
     skip.removeEventListener('click', finish);
     loader.hidden = true;
-    skip.hidden = true;
+    if (skipped || !document.querySelector('.sig')) hideSkip(skip);
     loader.parentElement.style.removeProperty('--intro-duration');
     offMotion();
+    document.dispatchEvent(new CustomEvent('portfolio:intro-end', { detail: { skipped } }));
   }
 
   const offMotion = onMotionChange(({ reduced, paused }) => { if (reduced || paused) finish(); });
@@ -35,4 +56,5 @@ export function runIntro({ cfg }) {
   for (const type of events) addEventListener(type, stop, { capture: true, passive: true });
   document.addEventListener('portfolio:navigate', finish);
   skip.addEventListener('click', finish);
+  return true;
 }

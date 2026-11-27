@@ -91,7 +91,6 @@ export function renderHero(d, art) {
   const edu = d.resume.education[0];
   const H = d.config.labels.hero;
   const resume = d.resume.assets.resumePdf;
-  const [first, ...rest] = person.name.split(' ');
   return html`
     <section class="hero" id="top" aria-labelledby="hero-name">
       <div class="hero-backdrop" aria-hidden="true">
@@ -99,7 +98,7 @@ export function renderHero(d, art) {
       </div>
       <div class="hero-copy">
         <p class="kicker hero-kicker">${H.kicker.split(' · ').map((k, i) => html`${i ? ' · ' : ''}<span class="kicker-item">${k}</span>`)}</p>
-        <h1 class="hero-name" id="hero-name"><span class="hero-name-line">${first}</span> <span class="hero-name-line">${rest.join(' ')}</span></h1>
+        <h1 class="hero-name" id="hero-name"><span class="visually-hidden">${person.name}</span><span class="sig" aria-hidden="true">${raw(art.signature)}<span class="sig-hand">${raw(art.hand)}</span></span></h1>
       </div>
       <div class="hero-visual">
         <div class="hero-art">

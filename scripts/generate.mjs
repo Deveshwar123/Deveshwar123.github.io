@@ -10,6 +10,8 @@ import { validateResume, validateConfig, validateGithub, loadData, scanExclusion
 import * as R from '../js/render.js';
 import { codePanel, chartPanel } from './lib/hero-panels.mjs';
 import { heroPlate, heroGrid } from './lib/hero-plate.mjs';
+import { signatureMarkup } from './lib/signature.mjs';
+import { handMarkup } from './lib/hand.mjs';
 import { traceStrip } from './lib/scene-art.mjs';
 import { repoWindow } from './lib/repo-windows.mjs';
 
@@ -43,6 +45,8 @@ const art = {
   heroCode: codePanel(HP.code),
   heroChart: chartPanel(HP.chart, JSON.parse(readFileSync(join(root, HP.chart.data), 'utf8'))),
   heroGrid: heroGrid(),
+  signature: signatureMarkup(),
+  hand: handMarkup(),
   traceStrip: traceStrip(),
   heroCard: '<img class="hero-card" src="assets/svg/hero-pcb-dots.svg" width="1130" height="650" alt="" fetchpriority="high">',
   // Photoreal stills of the real card (scripts/render-stills.mjs); decorative, the
@@ -128,7 +132,7 @@ ${M.deployApproved ? R.html`  <link rel="canonical" href="${M.deployUrl}">\n  <m
   <meta property="og:image:alt" content="${M.socialImageAlt}">
   <meta name="twitter:card" content="summary_large_image">
   <script>${R.raw(themeInit)}</script>
-  <link rel="preload" href="assets/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/dancing-script-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/journey.css">

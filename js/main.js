@@ -98,6 +98,19 @@ async function startProjects() {
   if (mod && version === projectVersion) projects = attempt('projects', () => mod.initProjects({ cfg, tier: story?.tier ?? 'static', report }));
 }
 
+// Full-tier section scenes (copper corridor, red neon) borrow the shared renderer.
+let scenes = null;
+let sceneVersion = 0;
+async function startScenes() {
+  const version = ++sceneVersion;
+  if (scenes) { attempt('scenes teardown', () => scenes.destroy()); scenes = null; }
+  const tier = story?.tier ?? chooseTier();
+  if (tier !== 'full') return;
+  await fontsSettled;
+  const mod = await attemptAsync('scenes module', () => import('./scenes.js'));
+  if (mod && version === sceneVersion && chooseTier() === 'full') scenes = attempt('scenes', () => mod.initScenes({ tier, report }));
+}
+
 async function boot() {
   await startStory();
   await fontsSettled;
@@ -105,6 +118,7 @@ async function boot() {
   restoreHash();
   await startReveals();
   await startProjects();
+  startScenes();
   const skills = await attemptAsync('skills module', () => import('./skills-board.js'));
   if (skills) attempt('skills', () => skills.initSkills(cfg));
   // Final, optional polish: a failure here never affects navigation or content.
@@ -123,6 +137,7 @@ onMotionChange((m) => {
   if (m.reduced) startProjects();
   else pendingStory.then(() => { if (version === storyVersion) startProjects(); });
   startReveals();
+  pendingStory.then(() => { if (version === storyVersion) startScenes(); });
 });
 
 // Returning from the back-forward cache: re-measure without replaying the intro.

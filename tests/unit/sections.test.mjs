@@ -101,3 +101,40 @@ test('the pinned code and market instruments each appear once, inside Snapshot',
   }
   assert.match(page.slice(start, end), />TideCast source<\/a>/);
 });
+
+test('project index: one link per article, in article order, AgriLife first, each target exists once', () => {
+  const nav = html.slice(html.indexOf('class="project-index"'), html.indexOf('</nav>', html.indexOf('class="project-index"')));
+  const hrefs = [...nav.matchAll(/href="#(project-[\w-]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(hrefs, resume.projects.map((p) => `project-${p.id}`));
+  assert.equal(hrefs[0], 'project-agrilife');
+  for (const h of hrefs) assert.equal(html.split(`id="${h}"`).length - 1, 1, h);
+  assert.ok(nav.includes(`aria-label="${config.labels.project.indexLabel}"`));
+});
+
+test('every project screen sits in a CRT bezel, with the NFC controls outside the glass', () => {
+  for (const p of resume.projects) {
+    const c = card(`project-${p.id}`);
+    assert.equal(c.split('class="crt-bezel').length - 1, 1, p.id);
+    assert.ok(c.includes('class="crt-glass"'), p.id);
+  }
+  const nfc = card('project-nfc-card');
+  const glass = nfc.slice(nfc.indexOf('class="crt-glass"'), nfc.indexOf('class="nfc-controls"'));
+  assert.ok(glass.includes('data-nfc-view') && !glass.includes('nfc-controls'));
+  assert.ok(nfc.indexOf('class="crt-bezel crt-bezel--flat"') >= 0, 'the NFC viewport is never tilted');
+});
+
+test('section scenes: exactly a corridor and a neon host, decorative, with a static fallback', () => {
+  const hosts = [...html.matchAll(/<div class="scene scene--(\w+)" data-scene="(\w+)" aria-hidden="true">/g)].map((m) => m[2]);
+  assert.deepEqual(hosts, ['corridor', 'neon']);
+  const exp = html.slice(html.indexOf('id="experience"'), html.indexOf('id="projects"'));
+  assert.ok(exp.includes('class="scene-strip"'), 'corridor fallback art is generated into the page');
+  assert.ok(!/<canvas/.test(html), 'no canvas is generated; the shared renderer creates the only one');
+});
+
+test('scene modules use only the shared renderer and never create a context of their own', () => {
+  for (const f of ['js/scenes.js', 'js/scene-corridor.js', 'js/scene-neon.js', 'js/scene-common.js']) {
+    const src = read(f);
+    assert.ok(!/new THREE\.WebGLRenderer|getContext\(['"]webgl/.test(src), f);
+  }
+  assert.ok(/getRenderer/.test(read('js/scenes.js')));
+});

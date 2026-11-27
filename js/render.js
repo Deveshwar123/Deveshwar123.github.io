@@ -180,12 +180,13 @@ ${edu.honors.map((h) => html`          <li>${h}</li>\n`)}        </ul>
     </section>`;
 }
 
-export function renderExperience(d) {
+export function renderExperience(d, art) {
   const S = d.config.labels.sections;
   const F = d.config.fields.items;
   const L = d.config.labels;
   return html`
     <section class="section experience" id="experience" aria-labelledby="experience-title">
+      <div class="scene scene--corridor" data-scene="corridor" aria-hidden="true">${raw(art.traceStrip)}</div>
       ${sectionHead('experience', S.experience)}
       <div class="timeline">
         <ol class="roles">
@@ -225,13 +226,18 @@ function devices(id) {
             </div>`;
 }
 
+// A charcoal bezel and glass around a project's media. Controls stay outside.
+function crt(inner, flat = false) {
+  return html`<div class="crt-bezel${flat ? ' crt-bezel--flat' : ''}"><div class="crt-glass">${inner}</div></div>`;
+}
+
 function projectWorld(p, d, art) {
   const W = d.config.illustrations.projects[p.id];
   const N = d.config.illustrations.projects['nfc-card'];
   if (p.id === 'tidecast') {
     return html`
           <figure class="project-world world-tidecast">
-            <div class="world-art">${devices('tidecast')}</div>
+            ${crt(html`<div class="world-art">${devices('tidecast')}</div>`)}
             <div class="pipeline">
               <p class="pipeline-label">${W.modeLabel}</p>
               <ol class="pipeline-steps">
@@ -243,22 +249,22 @@ ${W.steps.map((s, i) => html`                <li class="pipeline-step" data-step
   if (p.id === 'agrilife') {
     return html`
           <figure class="project-world world-agrilife">
-            <div class="world-art">${devices('agrilife')}</div>
+            ${crt(html`<div class="world-art">${devices('agrilife')}</div>`)}
             <figcaption class="world-caption">${W.description}</figcaption>
           </figure>`;
   }
   if (p.id === 'vedam') {
     return html`
           <figure class="project-world world-vedam">
-            <div class="world-art vedam-art">${devices('vedam')}</div>
+            ${crt(html`<div class="world-art vedam-art">${devices('vedam')}</div>`)}
             <figcaption class="world-caption">${W.description}</figcaption>
           </figure>`;
   }
   return html`
           <figure class="project-world world-nfc">
-            <div class="world-art nfc-view" data-nfc-view>
+            ${crt(html`<div class="world-art nfc-view" data-nfc-view>
               ${raw(art.nfcStill)}
-            </div>
+            </div>`, true)}
             <div class="nfc-controls" role="group" aria-label="${N.controlsLabel}" hidden>
               <button type="button" class="icon-button" data-nfc="left">${glyph('rotate-left')}<span>${N.rotateLeft}</span></button>
               <button type="button" class="icon-button" data-nfc="right">${glyph('rotate-right')}<span>${N.rotateRight}</span></button>
@@ -277,6 +283,12 @@ export function renderProjects(d, art) {
   return html`
     <section class="section projects" id="projects" aria-labelledby="projects-title">
       ${sectionHead('projects', S.projects)}
+      <div class="projects-layout">
+      <nav class="project-index" aria-label="${L.indexLabel}">
+        <ol>
+${d.resume.projects.map((p) => html`          <li><a href="#project-${p.id}">${p.title}</a></li>\n`)}        </ol>
+      </nav>
+      <div class="projects-list">
 ${d.resume.projects.map((p) => html`      <article class="project project--${p.id}" id="project-${p.id}" aria-labelledby="project-${p.id}-title">
         <div class="project-text">
           ${titled(html`<h3 class="project-title" id="project-${p.id}-title">${p.title}</h3>`, d.config.fields.items[p.id], d.config.labels.fields)}
@@ -292,6 +304,8 @@ ${(d.resume.projectChips[p.id] ?? []).map((c) => html`            <li>${c.label}
         </div>
 ${projectWorld(p, d, art)}
       </article>\n`)}${renderMoreProjects(d, art)}
+      </div>
+      </div>
     </section>`;
 }
 
@@ -429,7 +443,9 @@ export function renderContact(d, art) {
   const resume = d.resume.assets.resumePdf;
   return html`
     <section class="section contact" id="contact" aria-labelledby="contact-title">
+      <div class="scene scene--neon" data-scene="neon" aria-hidden="true"></div>
       <div class="contact-art" aria-hidden="true">${raw(art.closing)}</div>
+      <div class="contact-panel">
       <p class="kicker" aria-hidden="true">${S.kicker}</p>
       <h2 class="section-title contact-title" id="contact-title">${S.title}</h2>
       <div class="contact-email">
@@ -446,6 +462,7 @@ export function renderContact(d, art) {
         <li><a href="${safeUrl(links.github.url)}"><span class="contact-link-kind">${C.github}</span> <span class="contact-link-url">${links.github.display}</span></a></li>
         ${resume.approved ? html`<li><a href="${resumeHref(d)}" type="application/pdf" download="${RESUME_FILE}"><span class="contact-link-kind">${d.config.labels.hero.resume}</span></a></li>` : ''}
       </ul>
+      </div>
     </section>`;
 }
 

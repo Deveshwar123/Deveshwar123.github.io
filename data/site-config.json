@@ -122,7 +122,8 @@
       "live": "Live site",
       "code": "Source code",
       "hardware": "Hardware files",
-      "chipsLabel": "Technologies"
+      "chipsLabel": "Technologies",
+      "indexLabel": "Featured projects"
     },
     "more": {
       "title": "More on GitHub",

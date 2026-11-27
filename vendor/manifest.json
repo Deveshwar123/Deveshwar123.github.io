@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-29",
+  "generated": "2026-11-27",
   "note": "Tree-shaken, minified ESM bundles of the pinned npm releases below. Rebuild with `npm run vendor`.",
   "packages": [
     {
@@ -9,11 +9,11 @@
       "upstreamIntegrity": "sha512-blFeqb49wRCSGUGj7gtpfnSGHy2lwDk94RhUmS1c/hTby70kvChbWpkJ4Pm1390LqzzvTmzgXKHPEafJwCb8jA==",
       "homepage": "https://github.com/mrdoob/three.js",
       "license": "MIT",
-      "retrieved": "2026-10-29",
+      "retrieved": "2026-11-27",
       "file": "vendor/three/three-board.min.js",
-      "sha256": "c76947e556f5579c2d4243ef9df5b199548cc92d45c5162aeff8af43f34544cd",
-      "bytes": 579005,
-      "gzipBytes": 147437
+      "sha256": "b0a6a4618a51afbc419c05202a4e1883c354a3039f27aed98d852058f9b48aa8",
+      "bytes": 581563,
+      "gzipBytes": 147954
     },
     {
       "name": "lenis",
@@ -22,7 +22,7 @@
       "upstreamIntegrity": "sha512-QIHNH4LIfWyLfgH/5K0aTGZgyFJJ7GfHNcaH/AIgyKjb8gstLh5siNGvrVqz1w5ClLXzOvllBVk7vby8JzUVPQ==",
       "homepage": "https://github.com/darkroomengineering/lenis",
       "license": "MIT",
-      "retrieved": "2026-10-29",
+      "retrieved": "2026-11-27",
       "file": "vendor/lenis/lenis.min.mjs",
       "sha256": "1b10f6b86820b42470de5af8bb33281f8ccabb0ebec8d448f1b786677d0295fe",
       "bytes": 19500,
@@ -35,7 +35,7 @@
       "upstreamIntegrity": "sha512-dMW4CWBTUK1AEEDeZc1g4xpPGIrSf9fJF960qbTZmN/QwZIWY5wgliS6JWl9/25fpTGJrMRtSjGtOmPnfjZB+A==",
       "homepage": "https://gsap.com",
       "license": "GSAP Standard 'no charge' License (https://gsap.com/standard-license)",
-      "retrieved": "2026-10-29",
+      "retrieved": "2026-11-27",
       "file": "vendor/gsap/gsap.min.mjs",
       "sha256": "b262b2e4d9b7350da787c8095c27523fa2541890a3c8a2b47dba5937b0a44561",
       "bytes": 70600,

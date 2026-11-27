@@ -12,7 +12,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
 const today = new Date().toISOString().slice(0, 10);
 
-// Only the Three.js classes the photoreal card uses. Core and the RoomEnvironment
+// Only the Three.js classes the photoreal card and the section scenes use. Core and the RoomEnvironment
 // addon come from the same pinned package, so their versions always match.
 const THREE_EXPORTS = [
   'WebGLRenderer', 'Scene', 'PerspectiveCamera', 'Group', 'Mesh', 'Object3D',
@@ -22,6 +22,8 @@ const THREE_EXPORTS = [
   'BufferGeometry', 'Float32BufferAttribute', 'Color', 'Vector2', 'Vector3', 'MathUtils',
   'TextureLoader', 'CanvasTexture', 'SRGBColorSpace', 'NoColorSpace', 'ACESFilmicToneMapping',
   'DoubleSide', 'FrontSide', 'BackSide',
+  // Procedural section scenes (copper corridor, red neon).
+  'Fog', 'InstancedMesh', 'Matrix4', 'Quaternion', 'Euler', 'AdditiveBlending', 'NoToneMapping', 'Points', 'PointsMaterial',
 ];
 
 const targets = [

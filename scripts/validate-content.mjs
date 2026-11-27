@@ -178,6 +178,7 @@ export function validateConfig(c, resume) {
   for (const key of ['loading', 'skipIntro']) {
     if (typeof c.labels?.hero?.[key] !== 'string' || !c.labels.hero[key].trim()) err(`labels.hero.${key} is required`);
   }
+  if (typeof c.labels?.project?.indexLabel !== 'string' || !c.labels.project.indexLabel.trim()) err('labels.project.indexLabel is required');
   const { duration, expiry } = c.motion?.intro ?? {};
   if (!Number.isInteger(duration) || !Number.isInteger(expiry) || duration <= 0 || duration > expiry || expiry > 1200 ||
       duration !== c.motion?.durations?.intro) err('motion.intro must have matching duration and expire within 1200 ms');

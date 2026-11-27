@@ -10,6 +10,7 @@ import { validateResume, validateConfig, validateGithub, loadData, scanExclusion
 import * as R from '../js/render.js';
 import { codePanel, chartPanel } from './lib/hero-panels.mjs';
 import { heroPlate, heroGrid } from './lib/hero-plate.mjs';
+import { traceStrip } from './lib/scene-art.mjs';
 import { repoWindow } from './lib/repo-windows.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,6 +43,7 @@ const art = {
   heroCode: codePanel(HP.code),
   heroChart: chartPanel(HP.chart, JSON.parse(readFileSync(join(root, HP.chart.data), 'utf8'))),
   heroGrid: heroGrid(),
+  traceStrip: traceStrip(),
   heroCard: '<img class="hero-card" src="assets/svg/hero-pcb-dots.svg" width="1130" height="650" alt="" fetchpriority="high">',
   // Photoreal stills of the real card (scripts/render-stills.mjs); decorative, the
   // captions carry the meaning.
@@ -150,7 +152,7 @@ ${R.renderHero(d, art)}
 ${R.renderJourney(d, art)}
     <div class="after" id="after">
 ${R.renderSnapshot(d, art)}
-${R.renderExperience(d)}
+${R.renderExperience(d, art)}
 ${R.renderProjects(d, art)}
 ${R.renderSkills(d)}
 ${R.renderLeadership(d)}

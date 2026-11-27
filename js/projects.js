@@ -24,6 +24,42 @@ export function initProjects({ cfg, tier, report }) {
   const cleanups = [];
   const reduced = () => motionMode().reduced;
 
+  // ---- Project index state and CRT tilt (both optional, both removed on teardown) ----
+  const articles = [...document.querySelectorAll('.projects-list > .project')];
+  const indexLinks = new Map([...document.querySelectorAll('.project-index a')].map((a) => [a.getAttribute('href').slice(1), a]));
+  if (articles.length) {
+    const tiltOk = () => !reduced() && matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const bezels = new Map(articles.map((a) => [a, a.querySelector('.crt-bezel:not(.crt-bezel--flat)')]));
+    const update = () => {
+      const vh = window.innerHeight;
+      let best = null, bestVis = 0;
+      for (const a of articles) {
+        const r = a.getBoundingClientRect();
+        const vis = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+        if (vis > bestVis) { bestVis = vis; best = a; }
+        const bezel = bezels.get(a);
+        if (!bezel || vis <= 0) continue;
+        const d = clamp(((r.top + r.height / 2) - vh / 2) / vh, -1, 1);
+        bezel.style.setProperty('--crt-tilt', tiltOk() ? `${(d * 4).toFixed(2)}deg` : '0deg');
+      }
+      for (const [id, link] of indexLinks) {
+        if (best && best.id === id) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');
+      }
+      return false;
+    };
+    const wakeUpdate = () => wake();
+    addTask('project-index', update);
+    window.addEventListener('scroll', wakeUpdate, { passive: true });
+    window.addEventListener('resize', wakeUpdate, { passive: true });
+    cleanups.push(() => {
+      removeTask('project-index');
+      window.removeEventListener('scroll', wakeUpdate);
+      window.removeEventListener('resize', wakeUpdate);
+      for (const b of bezels.values()) b?.style.removeProperty('--crt-tilt');
+      for (const l of indexLinks.values()) l.removeAttribute('aria-current');
+    });
+  }
+
   // ---- TideCast: the four knuckle-reference steps light from local progress ----
   const tide = document.querySelector('.world-tidecast');
   if (tide) {

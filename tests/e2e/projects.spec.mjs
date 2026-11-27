@@ -137,3 +137,73 @@ test.describe('renderer creation', () => {
     expect(r.contexts).toBe(1);
   });
 });
+
+// ---- Milestones 4–5: project index, section scenes, reflow ----
+test('project index links are plain anchors that land on their article and track scroll', async ({ page }) => {
+  await page.goto('/');
+  const links = page.locator('.project-index a');
+  expect(await links.evaluateAll((a) => a.map((x) => x.getAttribute('href')))).toEqual(['#project-agrilife', '#project-tidecast', '#project-vedam', '#project-nfc-card']);
+  await page.evaluate(() => document.getElementById('projects').scrollIntoView());
+  await page.waitForTimeout(500);
+  const before = await page.evaluate(() => history.length);
+  await links.nth(2).click();
+  await expect(page).toHaveURL(/#project-vedam$/);
+  await expect(links.nth(2)).toHaveAttribute('aria-current', 'location', { timeout: 4000 });
+  expect(await page.evaluate(() => document.getElementById('project-vedam').getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+  // Scrolling afterwards never steals focus or adds history.
+  const focus = await page.evaluate(() => document.activeElement?.id ?? document.activeElement?.tagName);
+  await page.mouse.wheel(0, 700);
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => document.activeElement?.id ?? document.activeElement?.tagName)).toBe(focus);
+  expect(await page.evaluate(() => history.length)).toBe(before + 1);
+});
+
+test('the corridor and neon scenes share the single WebGL context and release it', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-tier'));
+  test.skip(await page.locator('html').getAttribute('data-tier') !== 'full', 'WebGL2 unavailable in this run');
+  for (const id of ['experience', 'project-nfc-card', 'contact']) {
+    await page.evaluate((id) => document.getElementById(id).scrollIntoView(), id);
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => document.querySelectorAll('canvas').length)).toBeLessThanOrEqual(1);
+  }
+  expect(await page.evaluate(() => window.__calls.contexts)).toBeLessThanOrEqual(1);
+  await page.evaluate(() => document.getElementById('contact').scrollIntoView());
+  await expect(page.locator('.scene--neon.is-live')).toHaveCount(1, { timeout: 5000 });
+  await expect(page.locator('.scene--neon canvas')).toHaveCount(1);
+  await expect(page.locator('.scene--corridor.is-live')).toHaveCount(0);
+});
+
+test('reduced motion draws no scene and creates no context', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  for (const id of ['experience', 'contact']) {
+    await page.evaluate((id) => document.getElementById(id).scrollIntoView(), id);
+    await page.waitForTimeout(600);
+  }
+  expect(await page.evaluate(() => document.querySelectorAll('.scene canvas, .scene.is-live').length)).toBe(0);
+  expect(await page.evaluate(() => window.__calls.contexts)).toBe(0);
+});
+
+test('a narrow phone gets no scenes and no horizontal scroll through the new worlds', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/');
+  for (const id of ['snapshot', 'experience', 'projects', 'skills', 'leadership', 'beyond', 'contact']) {
+    await page.evaluate((id) => document.getElementById(id).scrollIntoView(), id);
+    await page.waitForTimeout(250);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), id).toBe(true);
+  }
+  expect(await page.evaluate(() => document.querySelectorAll('.scene canvas').length)).toBe(0);
+  expect(await page.evaluate(() => window.__calls.contexts)).toBeLessThanOrEqual(1);
+});
+
+test('CRT screens go flat when focus is inside the media or motion is reduced', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => document.getElementById('project-tidecast').scrollIntoView());
+  await page.waitForTimeout(600);
+  const tilt = () => page.locator('#project-tidecast .crt-bezel').evaluate((e) => getComputedStyle(e).transform);
+  await page.locator('#project-nfc-card [data-nfc="left"]').first().focus();
+  expect(await page.locator('#project-nfc-card .crt-bezel').evaluate((e) => getComputedStyle(e).transform)).toBe('none');
+  await page.evaluate(() => document.documentElement.setAttribute('data-motion', 'reduced'));
+  expect(await tilt()).toBe('none');
+});

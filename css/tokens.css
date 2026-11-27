@@ -4,14 +4,6 @@
    picks a theme, which the inline initializer writes to data-theme. */
 
 @font-face {
-  font-family: 'Newsreader';
-  src: url('../assets/fonts/newsreader-latin-var.woff2') format('woff2');
-  font-weight: 400 500;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
   font-family: 'DM Sans';
   src: url('../assets/fonts/dm-sans-latin-var.woff2') format('woff2');
   font-weight: 400 500;
@@ -21,14 +13,6 @@
 }
 /* Metric-matched fallbacks (measured from the font files) keep text from
    shifting when the web fonts arrive. */
-@font-face {
-  font-family: 'Newsreader Fallback';
-  src: local('Georgia');
-  size-adjust: 95%;
-  ascent-override: 77.4%;
-  descent-override: 27.9%;
-  line-gap-override: 0%;
-}
 @font-face {
   font-family: 'DM Sans Fallback';
   src: local('Arial'), local('Helvetica');
@@ -42,7 +26,14 @@
   color-scheme: dark;
 
   /* Colour: dark reference palette (neutral graphite, copper accent) */
-  --bg: #0b0c0e;
+  --bg: #080b0d;
+  --hero-bg: #080b0d;
+  --gallery-bg: #f3f0e8;
+  --gallery-surface: #fffcf5;
+  --gallery-ink: #17201f;
+  --gallery-muted: #465652;
+  --gallery-accent: #225d55;
+  --control-border: #798580;
   --bg-raise: #131417;
   --surface: rgb(23 24 28 / 0.74);
   --surface-solid: #17181c;
@@ -59,16 +50,11 @@
   --focus-inner: #e3a868;
   --focus-outer: #0b0c0e;
   --shadow: 0 24px 60px rgb(0 0 0 / 0.4);
-  --led: #ffb63a; /* the card's LED is yellow (KT-0805Y) */
-
-  /* Hero studio: a soft key light behind the card and a faint grid */
-  --studio-key: rgb(255 246 232 / 0.2);
-  --studio-fill: rgb(201 138 75 / 0.09);
-  --studio-grid: rgb(255 255 255 / 0.05);
-  --studio-shadow: rgb(0 0 0 / 0.75);
+  --led: #ffd36a; /* the card's LED is yellow (KT-0805Y) */
 
   /* Hero panels: code window and market chart */
-  --panel-bg: rgb(21 22 26 / 0.9);
+  --panel-bg: #15161a;
+  --chart-tag-ink: #080b0d;
   --panel-bar: rgb(255 255 255 / 0.035);
   --panel-border: rgb(255 255 255 / 0.11);
   --panel-shadow: 0 34px 70px -24px rgb(0 0 0 / 0.75);
@@ -96,15 +82,14 @@
   --board-fill: #0d0f0e; /* the real card's black solder mask */
 
   /* Type */
-  --font-display: 'Newsreader', 'Newsreader Fallback', Georgia, serif;
+  --font-display: var(--font-body);
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --font-body: 'DM Sans', 'DM Sans Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --text-body: 1.0625rem;
   --text-small: 0.9375rem;
   --text-kicker: 0.75rem;
-  --leading: 1.6;
+  --leading: 1.55;
   --measure: 66ch;
-  /* Capped so "Vankeswaram" (≈5.63 em wide) fits the 592 px copy column (PF-5). */
-  --name-size: clamp(46px, 6.1vw, 100px);
 
   /* Space: an 8px grid with fluid section rhythm */
   --s1: 8px;
@@ -138,6 +123,7 @@
   :root:not([data-theme='dark']) {
     color-scheme: light;
     --bg: #f4f3f0;
+    --control-border: #737870;
     --bg-raise: #eae9e5;
     --surface: rgb(255 255 255 / 0.8);
     --surface-solid: #ffffff;
@@ -155,11 +141,8 @@
     --focus-outer: #ffffff;
     --shadow: 0 24px 60px rgb(20 21 24 / 0.12);
     --led: #d98a00;
-    --studio-key: rgb(255 255 255 / 0.95);
-    --studio-fill: rgb(201 138 75 / 0.08);
-    --studio-grid: rgb(20 21 24 / 0.06);
-  --studio-shadow: rgb(20 21 24 / 0.38);
-  --panel-bg: rgb(255 255 255 / 0.92);
+  --panel-bg: #ffffff;
+  --chart-tag-ink: #ffffff;
   --panel-bar: rgb(20 21 24 / 0.03);
   --panel-border: rgb(20 21 24 / 0.1);
   --panel-shadow: 0 30px 60px -24px rgb(20 21 24 / 0.28);
@@ -186,6 +169,7 @@
 :root[data-theme='light'] {
   color-scheme: light;
   --bg: #f4f3f0;
+  --control-border: #737870;
   --bg-raise: #eae9e5;
   --surface: rgb(255 255 255 / 0.8);
   --surface-solid: #ffffff;
@@ -203,11 +187,8 @@
   --focus-outer: #ffffff;
   --shadow: 0 24px 60px rgb(20 21 24 / 0.12);
   --led: #d98a00;
-  --studio-key: rgb(255 255 255 / 0.95);
-  --studio-fill: rgb(201 138 75 / 0.08);
-  --studio-grid: rgb(20 21 24 / 0.06);
-  --studio-shadow: rgb(20 21 24 / 0.38);
-  --panel-bg: rgb(255 255 255 / 0.92);
+  --panel-bg: #ffffff;
+  --chart-tag-ink: #ffffff;
   --panel-bar: rgb(20 21 24 / 0.03);
   --panel-border: rgb(20 21 24 / 0.1);
   --panel-shadow: 0 30px 60px -24px rgb(20 21 24 / 0.28);
@@ -235,5 +216,60 @@
   :root {
     --header-h: 56px;
     --text-body: 1rem;
+  }
+}
+
+/* Local reading surfaces inherit the user's theme unless overridden below. */
+:where(.hero, .journey, .snapshot, .experience, .projects, .skills, .leadership, .beyond, .contact, .hero-panel--chart) {
+  --world-bg: var(--bg);
+  --world-surface: var(--surface-solid);
+  --world-ink: var(--ink);
+  --world-muted: var(--muted);
+  --world-accent: var(--copper);
+}
+html:not([data-theme='light']) {
+  & :is(.hero, .journey) {
+    --world-bg: var(--hero-bg);
+    --world-surface: #11171a;
+    --world-ink: #f3f6f2;
+    --world-muted: #bac6c3;
+    --world-accent: #a5ffe1;
+  }
+  & :is(.snapshot, .experience) {
+    --world-bg: #101614;
+    --world-surface: #18211e;
+    --world-ink: #f3f5ef;
+    --world-muted: #bbcac1;
+    --world-accent: #ffad79;
+  }
+  & .hero-panel--chart {
+    --world-bg: #0a1519;
+    --world-surface: #122128;
+    --world-ink: #ecf6f6;
+    --world-muted: #b3cbcd;
+    --world-accent: #86dad8;
+  }
+  & :is(.skills, .leadership, .beyond) {
+    --world-bg: #101b29;
+    --world-surface: #182738;
+    --world-ink: #f2f6fb;
+    --world-muted: #bdcee0;
+    --world-accent: #9fceff;
+  }
+  & .contact {
+    --world-bg: #210c13;
+    --world-surface: #33141d;
+    --world-ink: #fff3ec;
+    --world-muted: #e4c2c5;
+    --world-accent: #ff9c96;
+  }
+}
+@media (prefers-color-scheme: light) {
+  html:not([data-theme]) :is(.hero, .journey, .snapshot, .experience, .skills, .leadership, .beyond, .contact, .hero-panel--chart) {
+    --world-bg: var(--bg);
+    --world-surface: var(--surface-solid);
+    --world-ink: var(--ink);
+    --world-muted: var(--muted);
+    --world-accent: var(--copper);
   }
 }

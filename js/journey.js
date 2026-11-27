@@ -1,20 +1,18 @@
 // The scroll story. One value, p = .62 × clamp((scrollY − startY) / travel, 0, 1),
 // drives a pure evaluateStory(p, viewport) whose output the render adapters draw:
 // the WebGL card (board.js) on every tier that supports WebGL2, and the
-// projected SVG board otherwise. On top of the pure state, an optional hero layer
-// (pointer tilt and a slow idle float) applies only while the hero is in view and
-// motion is allowed. No résumé strings live here.
+// projected SVG board otherwise.
 
 import { trackGeometry, progressAt, scrollYFor, boardFraming, evaluateStory } from './story-state.js';
 import { boardGeometry, BOARD } from './art.js';
 import { createSvgBoard } from './board-svg.js';
 import { makeCamera, rotation, projectPoint, layerZ } from './projection.js';
 import { addTask, removeTask, wake } from './scheduler.js';
+import { onThemeChange } from './theme.js';
 import { setScroller, refreshNav } from './nav.js';
-import { motionMode, onMotionChange, createSpring } from './motion.js';
+import { motionMode, onMotionChange } from './motion.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
-const RAD = Math.PI / 180;
 export { trackGeometry, progressAt, scrollYFor, boardFraming, evaluateStory };
 
 function el(name, attrs = {}, parent) {
@@ -24,14 +22,16 @@ function el(name, attrs = {}, parent) {
   return n;
 }
 
-export async function createStory({ cfg, tier, report }) {
+export async function createStory({ cfg, tier, report, current }) {
+  const lenisModule = await import('lenis').catch((err) => report('smooth scrolling', err));
+  if (!current()) return;
+
   const root = document.documentElement;
   const J = cfg.journey;
   const stage = document.getElementById('stage');
   const journey = document.getElementById('journey');
   const hero = document.querySelector('.hero');
-  const heroVisual = hero.querySelector('.hero-visual');
-  const heroStill = hero.querySelector('.hero-card');
+  const heroPlate = hero.querySelector('.hero-card');
   const beats = [...journey.querySelectorAll('.beat')];
   const captionEls = beats.map((b) => b.querySelector('.beat-caption'));
   const beatCfg = cfg.illustrations.beats;
@@ -68,9 +68,8 @@ export async function createStory({ cfg, tier, report }) {
   // ---- Lenis smooth scrolling (one scheduler owns its frames) ----
   let lenis = null;
   try {
-    const { default: Lenis } = await import('lenis');
-    lenis = new Lenis({ autoRaf: false, lerp: 0.09, wheelMultiplier: 1, syncTouch: false });
-    setScroller({
+    if (lenisModule) lenis = new lenisModule.default({ autoRaf: false, lerp: 0.09, wheelMultiplier: 1, syncTouch: false });
+    if (lenis) setScroller({
       y: () => window.scrollY,
       scrollTo: (y, { immediate = false } = {}) => { lenis.scrollTo(y, { immediate, force: true }); wake(); },
     });
@@ -81,30 +80,31 @@ export async function createStory({ cfg, tier, report }) {
   // ---- The photoreal card (narrow screens get lighter textures) ----
   // Its textures and shaders cost main-thread time, so it starts on the
   // visitor's first scroll, pointer move, touch or key (or once the page is
-  // idle). Until it is ready the hero shows the identical still and the story
-  // draws the SVG card.
+  // idle). The story uses the SVG card while the renderer prepares.
   let gl = null;
+  let glView = null;
   let vc = null;
   let dirty = true;
   let destroyed = false;
   let glStart = null;
   function startGl() {
-    if (glStart || destroyed) return glStart;
+    if (glStart || destroyed || parked) return glStart;
     glStart = (async () => {
       try {
         const mod = await import('./board.js');
+        if (destroyed || !current()) return;
+        let lost = false;
         const view = await mod.createBoardView({
           stage,
           quality: tier === 'full' ? 'hi' : 'lo',
           onUpdate: () => { dirty = true; wake(); },
-          onLost: () => { gl = null; if (vc) vc.webgl = false; root.removeAttribute('data-card'); dirty = true; wake(); },
+          onLost: () => { lost = true; gl = null; if (vc) vc.webgl = false; root.removeAttribute('data-card'); dirty = true; wake(); },
         });
-        await view.ready;
-        if (destroyed) { view.dispose(); return; }
-        gl = view;
-        if (vc) { vc.webgl = true; gl.resize(vc.vw, vc.vh, vc.framing.ppu); }
-        // The still steps aside only once the live card is drawing.
-        root.setAttribute('data-card', 'live');
+        try { await view.ready; } catch (err) { view.dispose(); throw err; }
+        if (destroyed || !current() || lost) { view.dispose(); return; }
+        gl = glView = view;
+        gl.resize(vc.vw, vc.vh, vc.framing.ppu);
+        vc.webgl = !parked && gl.unpark();
         dirty = true;
         wake();
       } catch (err) {
@@ -137,18 +137,18 @@ export async function createStory({ cfg, tier, report }) {
     journey.style.setProperty('--journey-h', `${Math.max(vh, geo.trackH - hero.offsetHeight)}px`);
     const journeyTop = journey.getBoundingClientRect().top + y0;
     beats.forEach((b, i) => {
-      const y = Math.max(scrollYFor(beatCfg[i].p, geo), journeyTop);
+      const y = scrollYFor(beatCfg[i].p, geo);
       b.style.setProperty('--beat-y', `${y - journeyTop}px`);
     });
 
-    // Where the card sits in the hero at p = 0: exactly over its still image
+    // Where the card sits in the hero at p = 0: exactly over the dot plate
     // (screen = document at the top).
-    const r = heroStill.getBoundingClientRect();
+    const r = heroPlate.getBoundingClientRect();
     const framing = boardFraming(vw, vh, tier === 'full' ? 'full' : 'compact');
     vc = {
       vw, vh, travel: geo.travel, end: geo.end, ranges: J.ranges,
       yawDeg: J.pose.yawDeg, pitchDeg: J.pose.pitchDeg,
-      framing, webgl: !!gl, explodeDistance: tier === 'full' ? 150 : 110, captionWindows: J.captionWindows,
+      framing, webgl: vc?.webgl ?? false, explodeDistance: tier === 'full' ? 150 : 110, captionWindows: J.captionWindows,
       hero: { cx: r.left + r.width / 2, cy: r.top + y0 - startY + r.height / 2, w: r.width * J.hero.widthRatio },
       heroCfg: J.hero,
     };
@@ -156,34 +156,6 @@ export async function createStory({ cfg, tier, report }) {
     gl?.resize(vw, vh, framing.ppu);
     lastP = -1;
     dirty = true;
-  }
-
-  // ---- Optional hero layer: pointer tilt and a slow idle float ----
-  const tiltYaw = createSpring(cfg.motion.spring, 0);
-  const tiltPitch = createSpring(cfg.motion.spring, 0);
-  const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
-  // Touch screens keep a still hero card (it still moves with the scroll).
-  const heroAllowed = () => finePointer.matches && !motionMode().reduced && !motionMode().paused;
-  on(window, 'pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || !finePointer.matches || !vc) return;
-    tiltYaw.target = (e.clientX / vc.vw - 0.5) * 16;
-    tiltPitch.target = (e.clientY / vc.vh - 0.5) * 10;
-    wake();
-  }, { passive: true });
-
-  function livePose(s, time) {
-    const w = s.heroLive;
-    if (w <= 0.001 || !heroAllowed()) return s;
-    return {
-      ...s,
-      pose: {
-        ...s.pose,
-        yaw: s.pose.yaw + w * tiltYaw.value * RAD,
-        pitch: s.pose.pitch + w * tiltPitch.value * RAD,
-        roll: s.pose.roll + w * Math.sin(time / 2300) * 0.7 * RAD,
-        ty: s.pose.ty + w * Math.sin(time / 1900) * 9,
-      },
-    };
   }
 
   // ---- Rendering ----
@@ -269,18 +241,25 @@ export async function createStory({ cfg, tier, report }) {
     }
   }
 
-  // Returns true while the hero layer still needs frames.
-  function render(time, dt) {
+  function render() {
     const y = window.scrollY;
     const p = progressAt(y, geo);
     const offTrack = y > geo.endY + vc.vh * 0.6;
     if (offTrack !== parked) {
       parked = offTrack;
       stage.classList.toggle('is-parked', parked);
-      if (parked) gl?.park(); else gl?.unpark();
+      if (parked) {
+        stage.classList.remove('is-ambient');
+        gl?.park();
+        vc.webgl = false;
+      } else if (gl) {
+        vc.webgl = gl.unpark();
+      } else {
+        startGl();
+      }
       dirty = true;
     }
-    if (parked) return false;
+    if (parked) return;
     const changed = dirty || Math.abs(p - lastP) >= 1e-7;
     if (changed) {
       lastP = p;
@@ -297,24 +276,18 @@ export async function createStory({ cfg, tier, report }) {
       stage.classList.toggle('is-ambient', p >= J.end - 1e-6 && !motionMode().paused);
       stage.style.setProperty('--stage-o', state.stageOpacity.toFixed(4));
       stage.style.transform = state.stageScale === 1 ? '' : `scale(${state.stageScale.toFixed(4)})`;
+      hero.style.setProperty('--dot-opacity', state.dotOpacity.toFixed(4));
+      gl?.render(state);
+      if (vc.webgl) root.setAttribute('data-card', 'live');
       renderSvg(state);
     }
-    const live = !!gl && state.heroLive > 0.001 && heroAllowed();
-    if (live) {
-      tiltYaw.step(dt); tiltPitch.step(dt);
-      // The panels behind the card drift the other way, for depth.
-      heroVisual.style.setProperty('--px', (tiltYaw.value / 8).toFixed(3));
-      heroVisual.style.setProperty('--py', (tiltPitch.value / 5).toFixed(3));
-    }
-    if (gl && (changed || live)) gl.render(live ? livePose(state, time) : state);
-    return live;
   }
 
   // ---- Frame task: Lenis first, then the story ----
-  addTask('story', (time, dt) => {
+  addTask('story', (time) => {
     lenis?.raf(time);
-    const live = render(time, dt);
-    return !!lenis?.isScrolling || live;
+    render();
+    return !!lenis?.isScrolling;
   });
   for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) on(window, type, wake, { passive: true });
   on(window, 'scroll', wake, { passive: true });
@@ -325,7 +298,6 @@ export async function createStory({ cfg, tier, report }) {
   on(window, 'pointerup', () => { pointerDown = false; }, { passive: true });
   let resizeTimer = 0;
   function remeasure() {
-    intro?.cancel();
     const pBefore = geo ? progressAt(window.scrollY, geo) : 0;
     const inside = geo && window.scrollY >= geo.startY && window.scrollY < geo.endY;
     measure();
@@ -347,14 +319,14 @@ export async function createStory({ cfg, tier, report }) {
   on(window, 'orientationchange', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(remeasure, 250); });
 
   measure();
-  render(performance.now(), 16.7);
+  render();
 
-  const offTheme = (await import('./theme.js')).onThemeChange(() => { gl?.recolor(); dirty = true; wake(); });
+  const offTheme = onThemeChange(() => { gl?.recolor(); dirty = true; wake(); });
   cleanups.push(offTheme);
   cleanups.push(onMotionChange(() => { dirty = true; wake(); }));
   cleanups.push(() => stage.classList.remove('is-ambient'));
 
-  // ---- Scroll hint and intro (first view only; skipped mid-page or by hash) ----
+  // ---- Scroll hint ----
   const hint = document.createElementNS(SVGNS, 'svg');
   hint.setAttribute('class', 'scroll-hint');
   hint.setAttribute('viewBox', '0 0 20 44');
@@ -364,20 +336,6 @@ export async function createStory({ cfg, tier, report }) {
   hero.appendChild(hint);
   cleanups.push(() => hint.remove());
 
-  let intro = null;
-  if (root.classList.contains('intro-pending') && window.scrollY < 4 && !location.hash && !motionMode().reduced) {
-    try {
-      const mod = await import('./intro.js');
-      intro = mod.runIntro({ cfg, name: document.getElementById('hero-name'), report });
-    } catch (err) {
-      report('intro', err);
-    }
-  }
-  if (!intro) {
-    root.classList.remove('intro-pending');
-    root.classList.add('intro-header', 'intro-chapters', 'intro-hint');
-  }
-
   return {
     tier,
     remeasure,
@@ -386,13 +344,12 @@ export async function createStory({ cfg, tier, report }) {
     destroy() {
       destroyed = true;
       clearTimeout(idleStart);
-      intro?.cancel();
       removeTask('story');
       cleanups.forEach((fn) => fn());
       clearTimeout(resizeTimer);
       lenis?.destroy();
       setScroller(null);
-      gl?.dispose();
+      glView?.dispose();
       stage.replaceChildren();
       stage.removeAttribute('style');
       delete stage.dataset.p;
@@ -402,8 +359,7 @@ export async function createStory({ cfg, tier, report }) {
       captionEls.forEach((c) => { c.style.opacity = ''; c.style.visibility = ''; });
       root.removeAttribute('data-tier');
       root.removeAttribute('data-card');
-      heroVisual.style.removeProperty('--px');
-      heroVisual.style.removeProperty('--py');
+      hero.style.removeProperty('--dot-opacity');
     },
   };
 }

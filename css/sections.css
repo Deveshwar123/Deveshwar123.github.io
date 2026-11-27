@@ -660,3 +660,63 @@ html[data-motion='reduced'] .interest-img { transition: none; }
 .photo-credits summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; }
 .photo-credits ul { display: grid; gap: 4px; margin-top: var(--s1); }
 .photo-credits a { color: var(--ink-soft); }
+
+:is(.journey, .snapshot, .experience, .projects, .skills, .leadership, .beyond, .contact) {
+  background: var(--world-bg);
+  color: var(--world-ink);
+  --ink-soft: var(--world-muted);
+}
+:where(.hero, .journey, .snapshot, .experience, .projects, .skills, .leadership, .beyond, .contact) :is(.kicker, .field-tags li) {
+  color: var(--world-accent);
+}
+:where(.snapshot, .experience, .projects, .skills, .leadership, .beyond, .contact) :is(.card, .stat, .education, .role-card) {
+  background: var(--world-surface);
+}
+.hero-copy, .hero-details {
+  background: var(--world-bg);
+  color: var(--world-ink);
+  --ink-soft: var(--world-muted);
+}
+.hero-details { padding: var(--s2); background: var(--world-surface); }
+html:not([data-theme='light']) .hero-details { background: var(--world-bg); }
+@media (prefers-color-scheme: light) {
+  html:not([data-theme]) .hero-details { background: var(--world-surface); }
+}
+.hero-fact dt { color: var(--world-accent); }
+.snapshot-instruments {
+  margin-top: var(--s4);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+.hero-panel--chart {
+  --panel-bg: var(--world-surface);
+  --code-ink: var(--world-ink);
+  --code-com: var(--world-muted);
+}
+.panel-tag { color: var(--world-accent); }
+.panel-bar { flex-wrap: wrap; }
+.panel-code { padding-bottom: 1em; }
+.chart-tag-text { fill: var(--chart-tag-ink); }
+@media (max-width: 859px) {
+  .snapshot-instruments { grid-template-columns: minmax(0, 1fr); }
+  .hero-details { padding-inline: 0; }
+  .panel-chart :is(.chart-axis, .chart-tag-text) { font-size: 19px; }
+}
+@media print {
+  .hero-backdrop, .hero-grid { display: none; }
+  .hero { min-height: auto; }
+  :is(.hero-copy, .hero-details, .journey, .section) { color: #000; background: #fff; --ink-soft: #222; }
+}
+
+
+/* The gallery surround stays light while its reading cards follow the theme. */
+.projects { background: var(--gallery-bg); color: var(--gallery-ink); }
+.projects :is(.section-head .kicker, .more-head a) { color: var(--gallery-accent); }
+.projects .more-intro { color: var(--gallery-muted); }
+.projects .more-head { --focus-inner: var(--gallery-accent); --focus-outer: var(--gallery-bg); }
+.projects :is(.project, .repo) { background: var(--world-surface); color: var(--world-ink); }
+html[data-theme='light'] .projects { --world-surface: var(--gallery-surface); }
+@media (prefers-color-scheme: light) {
+  html:not([data-theme='dark']) .projects { --world-surface: var(--gallery-surface); }
+}

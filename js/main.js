@@ -2,6 +2,7 @@
 // enhancement initialises in isolation, and a failure is reported once and
 // leaves the static page (content, links and static art) untouched.
 
+import { runIntro } from './intro.js';
 import { initTheme } from './theme.js';
 import { initMotion, motionMode, onMotionChange } from './motion.js';
 import { initNav, refreshNav, restoreHash } from './nav.js';
@@ -26,27 +27,16 @@ async function attemptAsync(name, fn) {
 // --- Essentials first: theme, motion mode, navigation -------------------------
 attempt('theme', () => initTheme(cfg));
 attempt('motion', () => initMotion(cfg));
+attempt('intro', () => runIntro({ cfg }));
 attempt('nav', () => initNav(cfg));
 attempt('contact', () => initContact(cfg));
 document.querySelector('.footer-controls')?.removeAttribute('hidden');
 root.classList.add('is-enhanced');
 
-// --- Capability tier ------------------------------------------------------------
-// full: SVG + WebGL story; compact: SVG-only story (narrow screens, no WebGL2,
-// coarse pointers); static: three still frames (reduced motion or any failure).
-function hasWebGL2() {
-  try {
-    const c = document.createElement('canvas');
-    const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-    const ok = !!gl;
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    return ok;
-  } catch { return false; }
-}
+// Viewport picks framing and texture quality. The lazy renderer decides GPU availability.
 export function chooseTier() {
   if (motionMode().reduced) return 'static';
-  if (innerWidth < cfg.journey.compactBreakpoint) return 'compact';
-  return hasWebGL2() ? 'full' : 'compact';
+  return innerWidth < cfg.journey.compactBreakpoint ? 'compact' : 'full';
 }
 
 const fontsSettled = Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 1500))]);
@@ -64,38 +54,48 @@ const firstPaint = new Promise((resolve) => {
 }).then(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))));
 
 let story = null;
+let storyVersion = 0;
 async function startStory() {
+  const version = ++storyVersion;
+  const current = () => version === storyVersion;
   const tier = chooseTier();
   if (story) { attempt('journey teardown', () => story.destroy()); story = null; }
   root.removeAttribute('data-tier');
-  if (tier === 'static') { root.classList.remove('intro-pending'); refreshNav(); return; }
+  if (tier === 'static') { refreshNav(); return; }
   await Promise.all([fontsSettled, firstPaint]);
+  if (!current()) return;
   const mod = await attemptAsync('journey module', () => import('./journey.js'));
-  if (!mod) { root.classList.remove('intro-pending'); return; }
-  story = await attemptAsync('journey', () => mod.createStory({ cfg, tier, report }));
+  if (!mod || !current()) return;
+  const result = await attemptAsync('journey', () => mod.createStory({ cfg, tier, report, current }));
+  if (!current()) return;
+  story = result;
   if (story) root.setAttribute('data-tier', story.tier);
-  else root.classList.remove('intro-pending');
   refreshNav();
 }
 
 // After-content motion (count-ups, timeline trace, line reveals): not under
 // reduced motion, and torn down if reduced motion switches on.
 let reveals = null;
+let revealVersion = 0;
 async function startReveals() {
+  const version = ++revealVersion;
   if (reveals) { attempt('reveals teardown', () => reveals.destroy()); reveals = null; }
   if (motionMode().reduced) return;
   await fontsSettled;
   const mod = await attemptAsync('reveals module', () => import('./reveal.js'));
+  if (version !== revealVersion || motionMode().reduced) return;
   reveals = mod ? attempt('reveals', () => mod.initReveals(cfg)) : null;
 }
 
 // Project mini-worlds run in every tier (the NFC card stays interactive with
-// stepped poses under reduced motion); WebGL only in the full tier.
+// stepped poses under reduced motion). The moving tiers share one renderer.
 let projects = null;
+let projectVersion = 0;
 async function startProjects() {
+  const version = ++projectVersion;
   if (projects) { attempt('projects teardown', () => projects.destroy()); projects = null; }
   const mod = await attemptAsync('projects module', () => import('./projects.js'));
-  if (mod) projects = await attemptAsync('projects', () => mod.initProjects({ cfg, tier: story?.tier ?? 'static', report }));
+  if (mod && version === projectVersion) projects = attempt('projects', () => mod.initProjects({ cfg, tier: story?.tier ?? 'static', report }));
 }
 
 async function boot() {
@@ -116,7 +116,13 @@ boot();
 // Reduced motion switched on or off while the page is open: rebuild the tier.
 let lastReduced = motionMode().reduced;
 onMotionChange((m) => {
-  if (m.reduced !== lastReduced) { lastReduced = m.reduced; startStory().then(startProjects); startReveals(); }
+  if (m.reduced === lastReduced) return;
+  lastReduced = m.reduced;
+  const pendingStory = startStory();
+  const version = storyVersion;
+  if (m.reduced) startProjects();
+  else pendingStory.then(() => { if (version === storyVersion) startProjects(); });
+  startReveals();
 });
 
 // Returning from the back-forward cache: re-measure without replaying the intro.

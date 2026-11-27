@@ -15,7 +15,11 @@ test.describe('without JavaScript', () => {
     for (const p of resume.projects) for (const b of p.bullets) expect(text).toContain(b.text);
     for (const l of resume.leadership) expect(text).toContain(l.organization);
     for (const c of resume.certifications) expect(text).toContain(c.label);
-    await expect(page.locator('.beat-art').first()).toBeVisible();
+    for (const beat of await page.locator('.beat-art').all()) await expect(beat).toBeVisible();
+    await expect(page.locator('.hero-card')).toBeVisible();
+    await expect(page.locator('.hero-grid')).toBeVisible();
+    await expect(page.locator('.snapshot-instruments')).toBeVisible();
+    await expect(page.locator('#contact a[href^="mailto:"]')).toBeVisible();
     await expect(page.locator('.copy-email')).toBeHidden();
     await expect(page.locator('.footer-controls')).toBeHidden();
     expect(await page.locator('html').getAttribute('data-tier')).toBeNull();
@@ -36,14 +40,14 @@ test('every résumé link serves the PDF', async ({ page, request }) => {
 
 test('theme follows the OS until chosen, persists, and returns to System', async ({ page }) => {
   await page.goto('/');
-  expect(await bg(page)).toBe('rgb(11, 12, 14)');
+  expect(await bg(page)).toBe('rgb(8, 11, 13)');
   await page.getByRole('radio', { name: 'Light' }).check();
   expect(await bg(page)).toBe('rgb(244, 243, 240)');
   await page.reload();
   expect(await bg(page)).toBe('rgb(244, 243, 240)');
   await expect(page.getByRole('radio', { name: 'Light' })).toBeChecked();
   await page.getByRole('radio', { name: 'System' }).first().check();
-  expect(await bg(page)).toBe('rgb(11, 12, 14)');
+  expect(await bg(page)).toBe('rgb(8, 11, 13)');
   await page.emulateMedia({ colorScheme: 'light' });
   expect(await bg(page)).toBe('rgb(244, 243, 240)');
 });
@@ -127,6 +131,7 @@ test('small screens: menu button discloses the links', async ({ page }) => {
   await page.goto('/');
   const button = page.getByRole('button', { name: 'Menu' });
   await expect(button).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Contact', exact: true }).first()).toBeVisible();
   await expect(page.locator('#primary-links')).toBeHidden();
   await button.click();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
@@ -138,7 +143,7 @@ test('small screens: menu button discloses the links', async ({ page }) => {
 // PF-2: between 600 and 860 px the header used to break its labels mid-word ("Wo/rk").
 const headerLabels = (page) => page.evaluate(() => {
   const lines = (el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; };
-  const shown = [...document.querySelectorAll('.home-name, .primary-links a, .header-resume, .pause-label')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().width > 1);
+  const shown = [...document.querySelectorAll('.home-name, .primary-links a, .header-contact, .header-resume, .pause-label')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().width > 1);
   const header = document.querySelector('.header-inner').getBoundingClientRect();
   return { broken: shown.filter((e) => lines(e) > 1).map((e) => e.textContent.trim()), outside: shown.filter((e) => { const b = e.getBoundingClientRect(); return b.left < header.left - 1 || b.right > header.right + 1; }).map((e) => e.textContent.trim()) };
 });
@@ -200,4 +205,18 @@ test('pause motion is a toggle button', async ({ page }) => {
   await expect(pause).toHaveAttribute('aria-pressed', 'false');
   await pause.click();
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
+});
+
+
+test('at 360 px the name, artwork, introduction and links stack in reading order', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/');
+  const boxes = await page.locator('#hero-name, .hero-card, .hero-subtitle, .hero-actions').evaluateAll(
+    (elements) => elements.map((element) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      return { top, bottom };
+    }),
+  );
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i].top).toBeGreaterThanOrEqual(boxes[i - 1].bottom);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });

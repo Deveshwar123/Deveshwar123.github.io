@@ -33,6 +33,9 @@ function measure() {
 
 // Document Y that places el just below the fixed header.
 export function targetY(el) {
+  if (el.id === 'journey' && document.documentElement.dataset.tier) {
+    el = el.querySelector('.beat') ?? el;
+  }
   const sm = parseFloat(getComputedStyle(el).scrollMarginTop);
   const margin = Number.isFinite(sm) ? sm : headerH + 16;
   return Math.max(0, el.getBoundingClientRect().top + window.scrollY - margin);

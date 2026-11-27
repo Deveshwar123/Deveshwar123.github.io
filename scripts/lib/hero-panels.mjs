@@ -35,7 +35,8 @@ export function codePanel(code) {
   const lines = code.lines.map((l, i, all) => `<span class="code-line"><span class="code-ln">${code.firstLine + i}</span>${highlightJs(l)}${i === all.length - 1 ? '<span class="code-caret"></span>' : ''}</span>`).join('');
   return `<div class="hero-panel hero-panel--code">
           <div class="panel-bar"><span class="panel-dots"><i></i><i></i><i></i></span><span class="panel-title">${esc(code.project)} <span class="panel-dim">· ${esc(code.file)}</span></span><span class="panel-tag">${esc(code.discipline)}</span></div>
-          <pre class="panel-code"><code>${lines}</code></pre>
+          <pre class="panel-code" tabindex="0" aria-label="${esc(code.file)}"><code>${lines}</code></pre>
+          <p class="panel-note panel-dim"><a href="${esc(code.source)}">TideCast source</a></p>
         </div>`;
 }
 
@@ -91,7 +92,7 @@ const fmtDate = (d) => `${MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(8, 10)}, ${d.sl
 const statLine = (note) => esc(note).replace(/(\d+(?:\.\d+)?%)/g, '<b>$1</b>');
 
 export function chartPanel(chart, market) {
-  const W = 600, PLOT = 552, P0 = 10, P1 = 178, R0 = 198, R1 = 246;
+  const W = 600, PLOT = 535, P0 = 10, P1 = 178, R0 = 198, R1 = 246;
   const closes = market.bars.map((b) => b[4]);
   const emas = chart.emas.map((n) => ({ n, v: ema(closes, n) }));
   const rs = rsi(closes, 14);
@@ -119,19 +120,23 @@ export function chartPanel(chart, market) {
   const ry = (v) => R1 - (v / 100) * (R1 - R0);
   const rsiPath = `<path class="chart-rsi" d="${line(rs.slice(from), ry)}"/>`;
 
-  const grid = niceTicks(yMin, yMax).map((t) => `<path class="chart-grid" d="M0 ${f1(y(t))}H${PLOT}"/><text class="chart-axis" x="${W - 2}" y="${f1(y(t) + 3.5)}" text-anchor="end">${t.toFixed(0)}</text>`).join('');
-  const months = bars.map((b, i) => (i && b[0].slice(5, 7) !== bars[i - 1][0].slice(5, 7) ? `<text class="chart-axis" x="${f1(x(i))}" y="${P1 + 13}" text-anchor="middle">${MONTHS[+b[0].slice(5, 7) - 1]}</text>` : '')).join('');
   const last = bars.at(-1), prev = market.bars[market.bars.length - 2];
   const change = ((last[4] - prev[4]) / prev[4]) * 100;
   const ly = f1(y(last[4]));
-  const priceTag = `<path class="chart-last" d="M0 ${ly}H${PLOT}"/><rect class="chart-tag ${change >= 0 ? 'is-up' : 'is-down'}" x="${PLOT + 1}" y="${f1(ly - 7.5)}" width="${W - PLOT - 1}" height="15" rx="2"/><text class="chart-tag-text" x="${W - 2}" y="${f1(ly + 3.5)}" text-anchor="end">${last[4].toFixed(2)}</text>`;
+  const grid = niceTicks(yMin, yMax).map((t) => {
+    const tickY = y(t);
+    const label = Math.abs(tickY - ly) < 18 ? '' : `<text class="chart-axis" x="${W - 2}" y="${f1(tickY + 3.5)}" text-anchor="end">${t.toFixed(0)}</text>`;
+    return `<path class="chart-grid" d="M0 ${f1(tickY)}H${PLOT}"/>${label}`;
+  }).join('');
+  const months = bars.map((b, i) => (i && b[0].slice(5, 7) !== bars[i - 1][0].slice(5, 7) ? `<text class="chart-axis" x="${f1(x(i))}" y="${P1 + 13}" text-anchor="middle">${MONTHS[+b[0].slice(5, 7) - 1]}</text>` : '')).join('');
+  const priceTag = `<path class="chart-last" d="M0 ${ly}H${PLOT}"/><rect class="chart-tag ${change >= 0 ? 'is-up' : 'is-down'}" x="${PLOT + 1}" y="${f1(ly - 10)}" width="${W - PLOT - 1}" height="20" rx="2"/><text class="chart-tag-text" x="${W - 2}" y="${f1(ly + 3.5)}" text-anchor="end">${last[4].toFixed(2)}</text>`;
   const rsiFrame = `<path class="chart-grid" d="M0 ${f1(ry(70))}H${PLOT}M0 ${f1(ry(30))}H${PLOT}"/><text class="chart-axis" x="4" y="${R0 + 9}">RSI 14</text><text class="chart-axis" x="${W - 2}" y="${f1(ry(70) + 3.5)}" text-anchor="end">70</text><text class="chart-axis" x="${W - 2}" y="${f1(ry(30) + 3.5)}" text-anchor="end">30</text>`;
   const legend = emas.map((e, k) => `<tspan class="chart-legend--${k + 1}">EMA ${e.n}</tspan>`).join('  ');
 
   return `<div class="hero-panel hero-panel--chart">
           <div class="panel-bar"><span class="panel-title">${esc(market.symbol)} <span class="panel-dim">· ${esc(market.exchange)} · 1D</span></span><span class="panel-quote">${last[4].toFixed(2)} <span class="${change >= 0 ? 'is-up' : 'is-down'}">${change >= 0 ? '+' : '−'}${Math.abs(change).toFixed(2)}%</span></span><span class="panel-tag">${esc(chart.discipline)}</span></div>
-          ${chart.note ? `<p class="panel-stat">${statLine(chart.note)}</p>` : ''}
-          <svg class="panel-chart" viewBox="0 0 ${W} 250" focusable="false">
+${chart.note ? `          <p class="panel-stat">${statLine(chart.note)}</p>
+` : ''}          <svg class="panel-chart" viewBox="0 0 ${W} 250" role="img" aria-label="${esc(market.symbol)} daily historical prices with ${emas.map((e) => `EMA ${e.n}`).join(', ')} and RSI 14" focusable="false">
             <g class="chart-frame">${grid}${rsiFrame}${months}</g>
             <g class="chart-candles"><path class="chart-wick is-up" d="${upWick}"/><path class="chart-wick is-down" d="${dnWick}"/><path class="chart-body is-up" d="${upBody}"/><path class="chart-body is-down" d="${dnBody}"/></g>
             <g class="chart-lines">${emaPaths}${rsiPath}</g>

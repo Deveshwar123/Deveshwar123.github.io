@@ -20,7 +20,7 @@ function svgEl(name, attrs, parent) {
   return n;
 }
 
-export async function initProjects({ cfg, tier, report }) {
+export function initProjects({ cfg, tier, report }) {
   const cleanups = [];
   const reduced = () => motionMode().reduced;
 
@@ -64,12 +64,12 @@ export async function initProjects({ cfg, tier, report }) {
 
   // ---- NFC card: drag (horizontal intent) or buttons; illustrative field ----
   const fig = document.querySelector('.world-nfc');
-  if (fig) cleanups.push(await initNfc(fig, { cfg, tier, report, reduced }));
+  if (fig) cleanups.push(initNfc(fig, { cfg, tier, report, reduced }));
 
   return { destroy() { cleanups.forEach((fn) => fn?.()); } };
 }
 
-async function initNfc(fig, { cfg, tier, report, reduced }) {
+function initNfc(fig, { cfg, tier, report, reduced }) {
   const N = cfg.illustrations.projects['nfc-card'];
   const view = fig.querySelector('[data-nfc-view]');
   const staticSvg = view.querySelector('.nfc-static');
@@ -104,12 +104,13 @@ async function initNfc(fig, { cfg, tier, report, reduced }) {
   // near the viewport, at the resolution that suits the screen.
   let gl = null;
   let glPending = null;
+  let destroyed = false;
   const wantsGl = tier === 'full' || tier === 'compact';
   const ensureGl = () => {
-    if (gl || glPending || !wantsGl) return glPending;
+    if (gl || glPending || !wantsGl || reduced()) return glPending;
     glPending = import('./board.js')
-      .then((mod) => mod.createNfcGlView({ container: view, quality: tier === 'full' ? 'hi' : 'lo', onRelease: () => { dirty = true; wake(); }, onUpdate: () => { dirty = true; wake(); } }))
-      .then((v) => { gl = v; if (visible) { measure(); gl.activate(size.w, size.h, ppu()); } dirty = true; wake(); })
+      .then((mod) => destroyed || reduced() ? null : mod.createNfcGlView({ container: view, quality: tier === 'full' ? 'hi' : 'lo', onRelease: () => { dirty = true; wake(); }, onUpdate: () => { dirty = true; wake(); } }))
+      .then((v) => { if (!v) return; if (destroyed) { v.dispose(); return; } gl = v; if (visible) { measure(); gl.activate(size.w, size.h, ppu()); } dirty = true; wake(); })
       .catch((err) => { report('NFC 3D view', err); });
     return glPending;
   };
@@ -256,6 +257,7 @@ async function initNfc(fig, { cfg, tier, report, reduced }) {
   wake();
 
   return () => {
+    destroyed = true;
     removeTask('nfc');
     io.disconnect();
     gl?.dispose();

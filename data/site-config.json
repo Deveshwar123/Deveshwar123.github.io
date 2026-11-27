@@ -7,7 +7,7 @@
     "deployApproved": true,
     "socialImage": "assets/social-card.png",
     "socialImageAlt": "Deveshwar Vankeswaram, Computer Engineering, Texas A&M, beside a 3D rendering of the NFC business card PCB.",
-    "themeColorDark": "#0b0c0e",
+    "themeColorDark": "#080b0d",
     "themeColorLight": "#f4f3f0"
   },
   "theme": {
@@ -78,7 +78,9 @@
       "gpaTerm": "GPA",
       "projectsLabel": "Selected work",
       "seeWork": "See my work",
-      "resume": "Résumé ↓"
+      "resume": "Résumé ↓",
+      "loading": "Loading",
+      "skipIntro": "Skip intro"
     },
     "journey": {
       "title": "Inside the card",
@@ -261,7 +263,7 @@
       "state": 320,
       "reveal": 560,
       "countUp": 900,
-      "intro": 1800,
+      "intro": 600,
       "sceneNominal": 900
     },
     "easings": {
@@ -279,14 +281,8 @@
       ]
     },
     "intro": {
-      "strokeStagger": 50,
-      "maxSiblings": 8,
-      "headerAt": 1200,
-      "chaptersAt": 1400,
-      "hintAt": 1800,
-      "bloomScale": 0.86,
-      "bloomBlur": 18,
-      "bloomBrightness": 2
+      "duration": 600,
+      "expiry": 1200
     },
     "reveal": {
       "rise": 24,
@@ -386,10 +382,10 @@
       ]
     ],
     "hero": {
-      "yawDeg": -19,
-      "pitchDeg": -13,
-      "rollDeg": -4,
-      "widthRatio": 0.8
+      "yawDeg": 0,
+      "pitchDeg": 0,
+      "rollDeg": 0,
+      "widthRatio": 0.9911504424778761
     }
   },
   "board": {

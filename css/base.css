@@ -26,7 +26,6 @@ body {
   font-optical-sizing: auto;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  overflow-x: clip;
 }
 
 h1, h2, h3, h4 {
@@ -76,7 +75,7 @@ a:hover { color: var(--copper-strong); text-decoration-color: currentColor; }
 }
 
 .kicker {
-  font-family: var(--font-body);
+  font-family: var(--font-mono);
   font-size: var(--text-kicker);
   font-weight: 500;
   letter-spacing: 0.22em;
@@ -236,7 +235,7 @@ html.no-js .site-header, .site-header.is-scrolled {
   html:not(.nav-collapsible) .primary-links a { min-height: 30px; padding: 0 6px; }
 }
 @media (max-width: 380px) {
-  .primary-links a { padding: 0 6px; font-size: 0.875rem; }
+  .primary-links a { padding: 0 6px; }
 }
 
 /* ---------- Chapters ---------- */
@@ -387,3 +386,18 @@ section[id], article[id], li[id] { scroll-margin-top: calc(var(--header-h) + var
 /* Reserve the Pause control's space from first paint when scripts are on, so
    enabling it moves nothing; it stays invisible (and unfocusable) until then. */
 html.js .pause-toggle[hidden] { display: inline-flex !important; visibility: hidden; }
+
+
+.site-header { color: var(--ink); background: var(--surface-solid); }
+.primary-links a, .header-resume, .header-contact, .menu-toggle, .pause-label, .chapter-link, .meta,
+.field-tags, .hero-fact dt, .hero-projects-label, .layer-name {
+  font-family: var(--font-mono);
+}
+.primary-links a, .header-resume, .header-contact, .menu-toggle, .pause-label { font-size: 0.75rem; text-transform: uppercase; }
+.button, .pause-toggle, .menu-toggle { border-color: var(--control-border); }
+
+.header-contact { display: none; }
+@media (max-width: 767px) {
+  html.nav-collapsible .header-contact { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 4px; }
+  html.nav-collapsible .primary-links a[href="#contact"] { display: none; }
+}

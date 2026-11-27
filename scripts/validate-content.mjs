@@ -175,6 +175,13 @@ export function validateConfig(c, resume) {
   if (!isAllowedUrl(c.meta?.deployUrl)) err('meta.deployUrl must be https');
   for (const n of c.labels?.nav ?? []) if (!/^#[a-z][\w-]*$/.test(n.href)) err(`nav href ${n.href} must be an in-page anchor`);
   for (const n of c.labels?.chapters ?? []) if (!/^#[a-z][\w-]*$/.test(n.href)) err(`chapter href ${n.href} must be an in-page anchor`);
+  for (const key of ['loading', 'skipIntro']) {
+    if (typeof c.labels?.hero?.[key] !== 'string' || !c.labels.hero[key].trim()) err(`labels.hero.${key} is required`);
+  }
+  const { duration, expiry } = c.motion?.intro ?? {};
+  if (!Number.isInteger(duration) || !Number.isInteger(expiry) || duration <= 0 || duration > expiry || expiry > 1200 ||
+      duration !== c.motion?.durations?.intro) err('motion.intro must have matching duration and expire within 1200 ms');
+  if (!isAllowedUrl(c.heroPanels?.code?.source)) err('heroPanels.code.source must be an approved URL');
   const r = c.journey?.ranges ?? {};
   for (const [k, v] of Object.entries(r)) {
     if (!Array.isArray(v) || v.some((x, i) => typeof x !== 'number' || x < 0 || x > c.journey.end || (i && x < v[i - 1]))) err(`journey.ranges.${k} must be ascending numbers within 0–end`);

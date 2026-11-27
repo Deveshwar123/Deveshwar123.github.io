@@ -16,38 +16,70 @@ async function settle(page) {
 test.describe('desktop full tier', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('links work at time zero and the intro finishes within 1.8s', async ({ page }) => {
-    const t0 = Date.now();
-    await page.goto('/');
+  test('first-frame links remain usable and the intro expires by 1200 ms with a stalled story', async ({ page }) => {
+    await page.route('**/js/journey.js', () => {});
+    await page.addInitScript(() => {
+      const monitor = () => {
+        const loader = document.querySelector('.hero-loader');
+        if (loader && !loader.hidden && getComputedStyle(loader).visibility === 'visible') window.lastLoaderFrame = performance.now();
+        requestAnimationFrame(monitor);
+      };
+      requestAnimationFrame(monitor);
+    });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('link', { name: 'See my work' })).toBeVisible();
-    await page.waitForFunction(() => document.documentElement.classList.contains('intro-hint'), null, { timeout: 6000 });
-    expect(await page.locator('html').getAttribute('data-tier')).toBe('full');
-    expect(Date.now() - t0).toBeLessThan(6000);
-    const running = await page.evaluate(() => document.documentElement.classList.contains('intro-running'));
-    expect(running).toBe(false);
-    await expect(page.locator('.name-bloom')).toHaveCount(0);
+    await expect(page.locator('.hero-loader')).toBeHidden();
+    expect(await page.evaluate(() => window.lastLoaderFrame ?? 0)).toBeLessThanOrEqual(1200);
+    await expect(page.locator('.hero-card')).toHaveCSS('opacity', '1');
   });
 
-  test('the hero shows the real card beside the name, then hands over to the live 3D card', async ({ page }) => {
+  test('the dot plate registers with the projected SVG and the crossfade reverses', async ({ page }) => {
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        return type.startsWith('webgl') ? null : getContext.call(this, type, ...args);
+      };
+    });
     await page.goto('/');
-    // Everything a recruiter needs is on the first screen.
-    for (const sel of ['#hero-name', '.hero-facts', '.hero-projects', '.hero-actions', '.hero-visual']) await expect(page.locator(sel)).toBeInViewport({ ratio: 1 });
-    const still = page.locator('.hero-card');
-    await expect(still).toHaveAttribute('fetchpriority', 'high');
-    await expect(page.locator('html')).toHaveAttribute('data-card', 'live');
-    await expect(still).toHaveCSS('opacity', '0');
-    // The copy and the card never overlap.
-    const [copy, card] = await Promise.all([page.locator('.hero-copy').boundingBox(), page.locator('.hero-visual').boundingBox()]);
-    expect(copy.x + copy.width).toBeLessThanOrEqual(card.x);
+    await expect(page.locator('html')).toHaveAttribute('data-tier', 'full');
+    for (const selector of ['#hero-name', '.hero-facts', '.hero-projects', '.hero-actions', '.hero-visual']) {
+      await expect(page.locator(selector)).toBeInViewport({ ratio: 1 });
+    }
+    await expect(page.locator('.hero-card')).toHaveAttribute('src', /hero-pcb-dots/);
+    await expect(page.locator('.hero-card')).toHaveCSS('opacity', '1');
+    const at = async (y) => {
+      await page.evaluate((y) => window.scrollTo(0, y), y);
+      await settle(page);
+      return page.locator('.hero-card').evaluate((plate) => {
+        const r = plate.getBoundingClientRect();
+        const outline = document.querySelector('.stage-board path').getBBox();
+        return {
+          opacity: +getComputedStyle(plate).opacity,
+          deltaX: Math.abs(outline.x - (r.left + 5 * r.width / 1130)),
+          deltaY: Math.abs(outline.y - (r.top + 5 * r.height / 650)),
+        };
+      });
+    };
+    const down = await at(85);
+    expect(down.opacity).toBeGreaterThan(0);
+    expect(down.opacity).toBeLessThan(1);
+    expect(down.deltaX).toBeLessThan(5);
+    expect(down.deltaY).toBeLessThan(5);
+    expect((await at(250)).opacity).toBe(0);
+    expect(await at(85)).toEqual(down);
   });
 
-  test('scrolling cancels the intro immediately', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForFunction(() => document.documentElement.classList.contains('intro-running'), null, { timeout: 5000 });
-    await page.mouse.wheel(0, 300);
-    await expect(page.locator('html')).not.toHaveClass(/intro-running/);
-    await expect(page.locator('.name-bloom')).toHaveCount(0);
-  });
+  for (const input of ['pointer', 'keyboard', 'wheel']) {
+    test(`intro dismisses on ${input} input`, async ({ page }) => {
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      const skip = page.getByRole('button', { name: 'Skip intro' });
+      await expect(skip).toBeVisible();
+      if (input === 'pointer') await skip.click();
+      if (input === 'keyboard') { await skip.focus(); await page.keyboard.press('Enter'); }
+      if (input === 'wheel') await page.mouse.wheel(0, 300);
+      await expect(skip).toBeHidden();
+    });
+  }
 
   test('the name never moves while fonts and the intro settle (no layout shift)', async ({ page }) => {
     await page.goto('/');
@@ -86,6 +118,10 @@ test.describe('desktop full tier', () => {
     await expect(page).toHaveURL(/#projects$/);
     await page.goBack();
     await expect(page).toHaveURL(/#story-layers$/);
+    await expect(page.locator('.hero-loader')).toBeHidden();
+    await page.goForward();
+    await expect(page).toHaveURL(/#projects$/);
+    await expect(page.locator('.hero-loader')).toBeHidden();
   });
 
   test('arriving on a story beat by hash stays on it (no second scroll correction)', async ({ page }) => {
@@ -101,7 +137,7 @@ test.describe('desktop full tier', () => {
     await page.goto('/#experience');
     await expect.poll(() => page.locator('#experience').evaluate((el) => el.getBoundingClientRect().top), { timeout: 10000 }).toBeGreaterThan(40);
     await expect.poll(() => page.locator('#experience').evaluate((el) => el.getBoundingClientRect().top), { timeout: 10000 }).toBeLessThan(140);
-    await expect(page.locator('html')).not.toHaveClass(/intro-running/);
+    await expect(page.locator('.hero-loader')).toBeHidden();
   });
 
   test('WebGL context loss falls back to the SVG board without errors', async ({ page }) => {
@@ -147,7 +183,7 @@ test.describe('reduced motion', () => {
     for (const art of await page.locator('.beat-art').all()) await expect(art).toBeVisible();
     await expect(page.locator('#stage')).toBeHidden();
     await expect(page.locator('.hero-card')).toBeVisible();
-    await expect(page.locator('.name-bloom')).toHaveCount(0);
+    await expect(page.locator('.hero-loader')).toBeHidden();
   });
 
   test('switching the motion control to Reduced tears the story down live', async ({ page }) => {
@@ -158,6 +194,27 @@ test.describe('reduced motion', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-tier', /.+/);
     await expect(page.locator('.beat-art').first()).toBeVisible();
   });
+
+  test('enabling reduced motion during the story import keeps the static beats', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route('**/js/journey.js', async (route) => {
+      await held;
+      await route.continue();
+    });
+    const started = page.waitForRequest('**/js/journey.js');
+    await page.goto('/');
+    await started;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const loaded = page.waitForResponse('**/js/journey.js');
+    release();
+    await loaded;
+    await expect(page.locator('.beat-art').first()).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-tier', /.+/);
+    await expect(page.locator('canvas')).toHaveCount(0);
+  });
+
 });
 
 test.describe('compact tier', () => {

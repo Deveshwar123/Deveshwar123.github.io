@@ -1,67 +1,38 @@
-// The only time-based part of the page's opening: a finite entrance on first
-// view. A soft glow converges on the name while the live card fades in over its
-// still. The real heading, links and navigation are present
-// and usable from the first frame; scrolling, keyboard input, a hash jump or a
-// reduced-motion change completes it at once.
+import { motionMode, onMotionChange } from './motion.js';
 
-import { gsap } from 'gsap';
-import { easeUI, onMotionChange } from './motion.js';
+export function runIntro({ cfg }) {
+  const { duration, expiry } = cfg.motion.intro;
+  const navigation = performance.getEntriesByType('navigation')[0];
+  if (navigation?.type !== 'navigate' || location.hash || scrollY > 2 ||
+      motionMode().reduced || performance.now() + duration > expiry) return;
 
-const LATE_MS = 2600; // initialisation finished too late: skip, never replay later
-
-export function runIntro({ cfg, name }) {
-  const root = document.documentElement;
-  const M = cfg.motion.intro;
-  const finishAll = () => {
-    root.classList.remove('intro-pending', 'intro-running');
-    root.classList.add('intro-header', 'intro-chapters', 'intro-hint');
+  const loader = document.querySelector('.hero-loader');
+  const skip = document.querySelector('.hero-skip');
+  const events = ['pointerdown', 'wheel', 'touchstart', 'keydown', 'scroll', 'hashchange', 'popstate', 'pagehide'];
+  const stop = (event) => {
+    // Let Tab reach the skip control and let its native activation run.
+    if (event.key === 'Tab') return;
+    if (event.target === skip &&
+        (event.type === 'pointerdown' || event.key === 'Enter' || event.key === ' ')) return;
+    finish();
   };
-  if (performance.now() > LATE_MS) { finishAll(); return { cancel() {} }; }
-
-  root.classList.add('intro-running');
-  root.classList.remove('intro-pending');
-
-  // Decorative bloom: a text-free glow layer behind the real name. Being
-  // non-text it can never become the Largest Contentful Paint, so the heading
-  // itself (visible from the first frame) stays the LCP element.
-  const bloom = document.createElement('span');
-  bloom.className = 'name-bloom';
-  bloom.setAttribute('aria-hidden', 'true');
-  name.appendChild(bloom);
-
-  const tl = gsap.timeline({ onComplete: done });
-  tl.fromTo(bloom,
-    { opacity: 0.85, scale: M.bloomScale, filter: `blur(${M.bloomBlur}px) brightness(${M.bloomBrightness})` },
-    { opacity: 0, scale: 1, filter: 'blur(0px) brightness(1)', duration: 1.05, ease: easeUI }, 0.12);
-  tl.call(() => root.classList.add('intro-header'), null, M.headerAt / 1000);
-  tl.call(() => root.classList.add('intro-chapters'), null, M.chaptersAt / 1000);
-  tl.call(() => root.classList.add('intro-hint'), null, M.hintAt / 1000);
-  tl.set({}, {}, M.hintAt / 1000);
-
-  let finished = false;
-  function done() {
-    if (finished) return;
-    finished = true;
-    bloom.remove();
-    finishAll();
-    off();
-  }
-  function cancel() {
-    if (finished) return;
-    tl.progress(1);
-    tl.kill();
-    done();
-  }
-
-  const stopOnScroll = () => { if (window.scrollY > 2) cancel(); };
-  const events = [['wheel', cancel], ['touchmove', cancel], ['keydown', cancel], ['scroll', stopOnScroll]];
-  for (const [t, fn] of events) window.addEventListener(t, fn, { passive: true });
-  document.addEventListener('portfolio:navigate', cancel);
-  const offMotion = onMotionChange((m) => { if (m.reduced) cancel(); });
-  function off() {
-    for (const [t, fn] of events) window.removeEventListener(t, fn);
-    document.removeEventListener('portfolio:navigate', cancel);
+  function finish() {
+    clearTimeout(timer);
+    for (const type of events) removeEventListener(type, stop, true);
+    document.removeEventListener('portfolio:navigate', finish);
+    skip.removeEventListener('click', finish);
+    loader.hidden = true;
+    skip.hidden = true;
+    loader.parentElement.style.removeProperty('--intro-duration');
     offMotion();
   }
-  return { cancel };
+
+  const offMotion = onMotionChange(({ reduced, paused }) => { if (reduced || paused) finish(); });
+  const timer = setTimeout(finish, Math.min(duration, expiry - performance.now()));
+  loader.parentElement.style.setProperty('--intro-duration', `${duration}ms`);
+  loader.hidden = false;
+  skip.hidden = false;
+  for (const type of events) addEventListener(type, stop, { capture: true, passive: true });
+  document.addEventListener('portfolio:navigate', finish);
+  skip.addEventListener('click', finish);
 }

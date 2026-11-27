@@ -1,7 +1,8 @@
-// The hero's discipline panels: real code shown verbatim, real prices, correct indicators.
+// The Snapshot instruments: real code shown verbatim, real prices, correct indicators.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { heroPlate } from '../../scripts/lib/hero-plate.mjs';
 import { ema, rsi, highlightJs, codePanel, chartPanel } from '../../scripts/lib/hero-panels.mjs';
 
 const read = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
@@ -54,4 +55,12 @@ test('the chart is drawn from the committed price snapshot, finished sessions on
     const bullet = resume.experience.find((e) => e.id === 'quant-research').bullets.find((b) => b.id === 'b2').text;
     for (const n of note.match(/\d+%/g)) assert.ok(bullet.includes(n), `${n} is in the résumé bullet`);
   }
+});
+
+test('the generated PCB plate has three dot bands and matches the checked-in asset', () => {
+  const plate = heroPlate();
+  assert.equal(plate, read('assets/svg/hero-pcb-dots.svg'));
+  assert.match(plate, /viewBox="-5 -5 1130 650"/);
+  assert.equal((plate.match(/<path /g) ?? []).length, 3);
+  assert.doesNotMatch(plate, /<(?:text|image|use)\b/);
 });

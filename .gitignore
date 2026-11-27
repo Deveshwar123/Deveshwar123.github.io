@@ -8,3 +8,4 @@ playwright-report/
 _site/
 scripts/.dbg-tmp.mjs
 scripts/.story-shots.mjs
+qa/redesign-shots/

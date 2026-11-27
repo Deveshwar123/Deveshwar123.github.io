@@ -39,11 +39,13 @@ test('one WebGL renderer serves the story and the NFC card', async ({ page }) =>
   // The card renders through the shared canvas, or through SVG if the context was
   // lost; either way there is never a second canvas or context.
   await page.waitForFunction(() => document.querySelector('[data-nfc-view] canvas') || getComputedStyle(document.querySelector('.nfc-live .stage-board')).display !== 'none');
-  expect(await page.evaluate(() => window.__calls.contexts)).toBeLessThanOrEqual(2);
+  expect(await page.evaluate(() => window.__calls.contexts)).toBeLessThanOrEqual(1);
   expect(await page.locator('canvas').count()).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => window.__calls.contexts)).toBeLessThanOrEqual(1);
   await page.evaluate(() => window.scrollTo({ top: 800, behavior: 'instant' }));
   await page.waitForTimeout(800);
   expect(await page.locator('canvas').count()).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => window.__calls.contexts)).toBeLessThanOrEqual(1);
   expect(await page.locator('[data-nfc-view] canvas').count()).toBe(0);
 });
 
@@ -100,6 +102,7 @@ test('re-initialising (motion change) leaves no duplicate views or contexts', as
   await page.waitForTimeout(1200);
   await expect(page.locator('.nfc-live')).toHaveCount(1);
   expect(await page.locator('canvas').count()).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => window.__calls.contexts)).toBeLessThanOrEqual(1);
 });
 
 test('TideCast steps follow the panel scroll position, forwards and back', async ({ page }) => {
@@ -123,6 +126,7 @@ test.describe('renderer creation', () => {
   test('callers that arrive together share one renderer and one canvas', async ({ page }) => {
     await page.goto('/');
     await page.waitForTimeout(800);
+    expect(await page.evaluate(() => window.__calls.contexts)).toBe(0);
     const r = await page.evaluate(async () => {
       const m = await import('/js/renderer.js');
       const all = await Promise.all([m.getRenderer(), m.getRenderer(), m.getRenderer()]);

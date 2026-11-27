@@ -198,16 +198,15 @@ export async function createBoardView({ stage, onLost, quality = 'hi', onUpdate 
     onLost() { canvas.style.opacity = '0'; onLost(); },
     onRelease() { canvas.style.opacity = '0'; },
   };
-  let parked = false;
+  let parked = true;
   let size = { vw: 1, vh: 1, ppu: 1 };
   const dprCap = quality === 'hi' ? 2 : 1.5;
-  claim(owner, stage);
   const applySize = () => fitCamera(camera, renderer, size.vw, size.vh, size.ppu, dprCap);
 
   return {
     // Textures loaded and shaders compiled: the card can be shown.
     ready: board.ready.then(() => { if (!R.lost) renderer.compile(scene, camera); }),
-    resize(vw, vh, ppu) { size = { vw, vh, ppu }; applySize(); },
+    resize(vw, vh, ppu) { size = { vw, vh, ppu }; if (!parked) applySize(); },
     render(s) {
       if (parked || R.lost) return;
       canvas.style.opacity = String(s.glOpacity);
@@ -224,7 +223,11 @@ export async function createBoardView({ stage, onLost, quality = 'hi', onUpdate 
       renderer.render(scene, camera);
     },
     park() { parked = true; release(owner); },
-    unpark() { parked = false; if (claim(owner, stage)) applySize(); },
+    unpark() {
+      parked = !claim(owner, stage);
+      if (!parked) applySize();
+      return !parked;
+    },
     recolor() {},
     get size() { return size; },
     dispose() { release(owner); board.dispose(); shadowTex.dispose(); shadowMat.dispose(); shadowGeo.dispose(); },

@@ -24,7 +24,7 @@ function viewport(vw, vh, tier, webgl = true) {
     },
   };
 }
-const flat = (s) => [s.arrive, s.heroLive, s.heroShadow, s.svgOpacity, s.glOpacity, s.pose.yaw, s.pose.pitch, s.pose.roll, s.pose.tx, s.pose.ty, s.pose.tz, s.explode, s.labels, s.led, s.stageOpacity, s.stageScale, ...s.captions];
+const flat = (s) => [s.arrive, s.dotOpacity, s.heroShadow, s.svgOpacity, s.glOpacity, s.pose.yaw, s.pose.pitch, s.pose.roll, s.pose.tx, s.pose.ty, s.pose.tz, s.explode, s.labels, s.led, s.stageOpacity, s.stageScale, ...s.captions];
 const close = (a, b, eps = 1e-6) => a.every((x, i) => Math.abs(x - b[i]) <= eps);
 
 for (const [vw, vh, tier] of [[1440, 900, 'full'], [390, 844, 'compact'], [1024, 700, 'full']]) {
@@ -53,7 +53,7 @@ for (const [vw, vh, tier] of [[1440, 900, 'full'], [390, 844, 'compact'], [1024,
   });
 
   test(`${vw}×${vh}: no discontinuity at any range or caption boundary`, () => {
-    const bounds = new Set([...Object.values(J.ranges).flat(), ...J.captionWindows.flat()]);
+    const bounds = new Set([...Object.values(J.ranges).flat(), ...J.captionWindows.flat(), J.ranges.arrive[1] * 0.22]);
     for (const b of bounds) {
       const before = flat(evaluateStory(b - 1e-6, vc));
       const after = flat(evaluateStory(b + 1e-6, vc));
@@ -80,9 +80,13 @@ for (const [vw, vh, tier] of [[1440, 900, 'full'], [390, 844, 'compact'], [1024,
     const s0 = evaluateStory(0, vc), s18 = evaluateStory(0.18, vc), s62 = evaluateStory(0.62, vc);
     assert.equal(s0.arrive, 0);
     assert.equal(s18.arrive, 1);
-    assert.equal(s0.heroLive, 1);
-    assert.equal(evaluateStory(0.06, vc).heroLive, 0);
-    assert.equal(s0.heroShadow, 1);
+    const [start, arriveEnd] = J.ranges.arrive;
+    const plateEnd = start + (arriveEnd - start) * 0.22;
+    assert.equal(s0.dotOpacity, 1);
+    assert.equal(s0.glOpacity, 0);
+    assert.equal(evaluateStory(plateEnd, vc).dotOpacity, 0);
+    assert.equal(evaluateStory(plateEnd, vc).glOpacity, 1);
+    assert.equal(s0.heroShadow, 0);
     assert.equal(s18.heroShadow, 0);
     assert.equal(s18.pose.tz, 0);
     assert.equal(s18.pose.roll, 0);
@@ -103,7 +107,7 @@ for (const [vw, vh, tier] of [[1440, 900, 'full'], [390, 844, 'compact'], [1024,
     assert.deepEqual(flat(evaluateStory(0.7, vc)), flat(s62), 'story holds after handoff');
     for (const p of P) {
       const s = evaluateStory(p, vc);
-      assert.equal(s.glOpacity, 1);
+      assert.equal(s.glOpacity + s.dotOpacity, 1);
       assert.equal(s.svgOpacity, 0);
     }
   });
@@ -117,10 +121,13 @@ for (const [vw, vh, tier] of [[1440, 900, 'full'], [390, 844, 'compact'], [1024,
   });
 }
 
-test('without WebGL the hero keeps its still and the line-art card fades in as it arrives', () => {
+test('the SVG handoff is complementary when WebGL is unavailable', () => {
   const { vc } = viewport(390, 844, 'compact', false);
   assert.equal(evaluateStory(0, vc).svgOpacity, 0);
   assert.equal(evaluateStory(0.18, vc).svgOpacity, 1);
+  const mid = evaluateStory(J.ranges.arrive[1] * 0.11, vc);
+  assert.equal(mid.svgOpacity + mid.dotOpacity, 1);
+  assert.ok(mid.svgOpacity > 0 && mid.svgOpacity < 1);
   assert.equal(evaluateStory(0.3, vc).glOpacity, 0);
 });
 

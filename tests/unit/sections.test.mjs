@@ -90,3 +90,14 @@ test('the story ends whole: the layers rejoin and the last beat shows the lit ca
   assert.match(whole, /src="assets\/board\/card-lit\.webp"/);
   assert.doesNotMatch(html, /yrs backtested/, 'the snapshot no longer counts backtest years');
 });
+
+test('the pinned code and market instruments each appear once, inside Snapshot', () => {
+  const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const start = page.indexOf('id="snapshot"');
+  const end = page.indexOf('</section>', start);
+  for (const panel of ['hero-panel--code', 'hero-panel--chart']) {
+    assert.equal(page.split(panel).length, 2);
+    assert.ok(page.indexOf(panel) > start && page.indexOf(panel) < end);
+  }
+  assert.match(page.slice(start, end), />TideCast source<\/a>/);
+});

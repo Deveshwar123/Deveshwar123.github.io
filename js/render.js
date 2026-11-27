@@ -69,6 +69,7 @@ export function renderHeader(d) {
 ${L.nav.map((n) => html`          <li><a href="${n.href}">${n.label}</a></li>\n`)}        </ul>
       </nav>
       <div class="header-tools">
+        ${L.nav.filter((n) => n.href === '#contact').map((n) => html`<a class="header-contact" href="${n.href}">${n.label}</a>`)}
         ${resume.approved ? html`<a class="header-resume" href="${resumeHref(d)}" type="application/pdf" download="${RESUME_FILE}">${L.hero.resume}</a>` : ''}
         <button class="pause-toggle" type="button" aria-pressed="false" hidden>${glyph('pause')}<span class="pause-label">${L.pauseMotion}</span></button>
       </div>
@@ -93,10 +94,21 @@ export function renderHero(d, art) {
   const [first, ...rest] = person.name.split(' ');
   return html`
     <section class="hero" id="top" aria-labelledby="hero-name">
-      <div class="hero-backdrop" aria-hidden="true"></div>
+      <div class="hero-backdrop" aria-hidden="true">
+        ${raw(art.heroGrid)}
+      </div>
       <div class="hero-copy">
         <p class="kicker hero-kicker">${H.kicker.split(' · ').map((k, i) => html`${i ? ' · ' : ''}<span class="kicker-item">${k}</span>`)}</p>
         <h1 class="hero-name" id="hero-name"><span class="hero-name-line">${first}</span> <span class="hero-name-line">${rest.join(' ')}</span></h1>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-art">
+          ${raw(art.heroCard)}
+        </div>
+        <div class="hero-loader" hidden aria-hidden="true"><span>${H.loading}</span></div>
+        <button class="hero-skip button" type="button" hidden>${H.skipIntro}</button>
+      </div>
+      <div class="hero-details">
         <p class="hero-subtitle">${person.heroSubtitle}</p>
         <dl class="hero-facts">
           <div class="hero-fact"><dt>${H.majorTerm}</dt><dd>${edu.degree}, ${edu.minor}</dd></div>
@@ -112,12 +124,6 @@ ${d.resume.projects.map((p) => html`            <li><a href="#project-${p.id}">$
           <a class="button button--primary" href="#projects">${H.seeWork}${glyph('arrow')}</a>
           ${resume.approved ? html`<a class="button" href="${resumeHref(d)}" type="application/pdf" download="${RESUME_FILE}">${H.resume}</a>` : ''}
         </div>
-      </div>
-      <div class="hero-visual" aria-hidden="true">
-        ${raw(art.heroCode)}
-        ${raw(art.heroChart)}
-        <div class="hero-card-slot">${raw(art.heroCard)}</div>
-        <p class="hero-card-tag"><span class="panel-tag">${d.config.heroPanels.card.discipline}</span> <span>${d.config.heroPanels.card.caption}</span></p>
       </div>
     </section>`;
 }
@@ -148,7 +154,7 @@ ${beats.map((b, i) => html`        <li class="beat beat--${i + 1}" id="${b.id}" 
     </section>`;
 }
 
-export function renderSnapshot(d) {
+export function renderSnapshot(d, art) {
   const S = d.config.labels.sections;
   const edu = d.resume.education[0];
   return html`
@@ -167,6 +173,10 @@ ${d.resume.snapshot.map((s) => html`        <li class="stat"><span class="stat-v
           <li>GPA ${edu.gpa}</li>
 ${edu.honors.map((h) => html`          <li>${h}</li>\n`)}        </ul>
       </article>
+      <div class="snapshot-instruments">
+        ${raw(art.heroCode)}
+        ${raw(art.heroChart)}
+      </div>
     </section>`;
 }
 

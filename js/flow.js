@@ -4,7 +4,8 @@ import { clamp } from './motion.js';
 
 export function initFlow() {
   const main = document.querySelector('main');
-  const field = main.querySelector('.flow-field');
+  const field = main?.querySelector('.flow-field');
+  if (!field) return () => {};
   const routes = [...field.querySelectorAll('.flow-routes path')];
   // Each stop specifies the trace spread, trace brightness and grid brightness.
   const originalPaths = routes.map(path => path.getAttribute('d'));
@@ -18,7 +19,9 @@ export function initFlow() {
     ['#leadership', 100, .22, .12],
     ['.interests', 185, .09, .05],
     ['.contact-panel', 5, .42, .10],
-  ].map(([selector, ...channels]) => ({ el: document.querySelector(selector), channels }));
+  ].map(([selector, ...channels]) => ({ el: document.querySelector(selector), channels }))
+    .filter(stop => stop.el);
+  if (stops.length < 2) return () => {};
   let anchors, previous;
   function measure() {
     anchors = stops.map(({ el, channels }) => {
@@ -54,7 +57,7 @@ export function initFlow() {
   const observer = new ResizeObserver(measure);
   observer.observe(main);
   addEventListener('scroll', wake, { passive: true });
-  addEventListener('resize', measure);
+  addEventListener('resize', measure); // height-only viewport changes don't resize <main>
   return () => {
     observer.disconnect();
     removeEventListener('scroll', wake);

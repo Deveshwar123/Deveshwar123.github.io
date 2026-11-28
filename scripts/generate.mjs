@@ -150,6 +150,11 @@ ${R.raw(symbols.join('\n'))}
 ${R.renderHeader(d)}
 ${R.renderChapters(d)}
   <main id="main" tabindex="-1">
+    <div class="flow-field" aria-hidden="true">${R.raw(art.heroGrid)}
+      <svg class="flow-routes" viewBox="0 0 1000 800" preserveAspectRatio="none" focusable="false">
+        ${R.raw(Array.from({ length: 12 }, (_, i) => `<path d="M500 400 L${i < 6 ? 290 : 710} ${160 + i % 6 * 90} H${i < 6 ? 0 : 1000}"/>`).join(''))}
+      </svg>
+    </div>
 ${R.renderHero(d, art)}
 ${R.renderJourney(d, art)}
     <div class="after" id="after">

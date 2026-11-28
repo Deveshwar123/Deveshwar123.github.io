@@ -126,3 +126,7 @@ The owner asked for the FULL cinematic redesign, so the section worlds must feel
 - **Contact: red neon world.** On the full tier, a slow, scroll-driven camera drift through a dark-red procedural scene built from the card's copper geometry (glowing traces as neon tubes, bokeh lights), behind the opaque link panel. The fallback is the SVG + radial gradients from section D.
 - Generate both scenes procedurally from existing geometry (`boardGeometry()`), with no new model or texture downloads beyond a few KB. Lazy-import the scene modules only when the section approaches the viewport on the full tier.
 - Performance gates from G still apply (desktop ≥95, mobile ≥90). Mobile never loads these scenes.
+
+## J. Unified theme + flow
+
+The portfolio uses one fixed warped grid and twelve green and copper routes over a graphite base. The scroll scheduler interpolates their spread, brightness and vanishing point from the hero card through Snapshot into the experience corridor, into the first CRT, across the skills and leadership boards, out around the photo frames and back into the contact panel. Scene edges feather into the grid. The CRT surround and photo mounts use dark reading surfaces in both themes. Compact screens use SVG for the story and NFC card. Only full-tier scenes borrow the shared WebGL renderer. Reduced motion keeps the background still.

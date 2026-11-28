@@ -14,10 +14,10 @@
   min-height: 100svh;
   padding: calc(var(--header-h) + var(--s4)) var(--gutter) var(--s6);
 }
-.hero-backdrop { position: absolute; inset: 0; background: var(--hero-bg); overflow: clip; }
 .hero-copy, .hero-details { position: relative; z-index: 2; min-width: 0; }
 .hero-copy { padding-bottom: var(--s3); }
 .hero-kicker { margin-bottom: var(--s2); }
+.hero-kicker::before { content: ""; display: inline-block; width: 10px; height: 2px; margin-right: 8px; vertical-align: middle; background: #db675f; }
 /* Each discipline wraps as a unit, unless it is wider than the line itself. */
 .kicker-item { display: inline-block; max-width: 100%; }
 /* The name is a signature: filled calligraphy outlines (scripts/lib/signature.mjs)
@@ -373,7 +373,7 @@ html[data-tier='full'] .after,
 html[data-tier='compact'] .after {
   position: relative;
   z-index: 2;
-  background: linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--bg) 70%, transparent) 30vh, var(--bg) 70vh);
+
 }
 
 .scroll-hint {
@@ -412,7 +412,7 @@ html[data-tier='compact'] .after {
   transition: transform 600ms var(--ease-ui);
   pointer-events: none;
 }
-.chapters ol { position: relative; }
+.chapters ol { position: relative; border-radius: 22px; background: rgb(8 11 13 / 0.86); box-shadow: 0 0 0 1px color-mix(in srgb, var(--muted) 25%, transparent); }
 
 html[data-tier] .scroll-hint { opacity: calc(0.8 * var(--dot-opacity, 1)); }
 @media (max-height: 640px) { .scroll-hint { display: none; } }

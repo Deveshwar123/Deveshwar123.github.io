@@ -77,7 +77,7 @@ export async function createStory({ cfg, tier, report, current }) {
     report('smooth scrolling', err);
   }
 
-  // ---- The photoreal card (narrow screens get lighter textures) ----
+  // ---- The full-tier photoreal card ----
   // Its textures and shaders cost main-thread time, so it starts on the
   // visitor's first scroll, pointer move, touch or key (or once the page is
   // idle). The story uses the SVG card while the renderer prepares.
@@ -88,7 +88,7 @@ export async function createStory({ cfg, tier, report, current }) {
   let destroyed = false;
   let glStart = null;
   function startGl() {
-    if (glStart || destroyed || parked) return glStart;
+    if (tier !== 'full' || glStart || destroyed || parked) return glStart;
     glStart = (async () => {
       try {
         const mod = await import('./board.js');
@@ -96,7 +96,7 @@ export async function createStory({ cfg, tier, report, current }) {
         let lost = false;
         const view = await mod.createBoardView({
           stage,
-          quality: tier === 'full' ? 'hi' : 'lo',
+          quality: 'hi',
           onUpdate: () => { dirty = true; wake(); },
           onLost: () => { lost = true; gl = null; if (vc) vc.webgl = false; root.removeAttribute('data-card'); dirty = true; wake(); },
         });

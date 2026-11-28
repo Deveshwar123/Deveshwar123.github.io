@@ -1,11 +1,11 @@
-// Red neon world: the card's antenna turns and bus traces become glowing tubes
+// Closing copper: the card's antenna turns and bus traces become glowing tubes
 // on three depth layers, with soft bokeh lights between them. A slow camera
 // drift follows the scroll fraction p.
 
 import { rng, geometry, strips, softDisc } from './scene-common.js';
 
-const BG = 0x1a0810;
-const CORE = 0xffd4cc, MID = 0xff5a6a, EDGE = 0xd1203c;
+const BG = 0x080b0d;
+const CORE = 0xffead9, MID = 0xffad79, EDGE = 0xa5ffe1;
 
 export function build(THREE) {
   const g = geometry();
@@ -47,7 +47,7 @@ export function build(THREE) {
   // Bokeh.
   const N = 110;
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
-  const palette = [[1, 0.25, 0.3], [1, 0.45, 0.35], [0.9, 0.15, 0.4], [1, 0.7, 0.55]];
+  const palette = [[0.47, 1, 0.78], [1, 0.55, 0.28], [0.27, 0.68, 0.52]];
   for (let i = 0; i < N; i++) {
     pos.set([(rand() - 0.5) * 150, (rand() - 0.5) * 70, -rand() * 110 + 15], i * 3);
     const c = palette[Math.floor(rand() * palette.length)], k = 0.35 + rand() * 0.65;
@@ -57,6 +57,13 @@ export function build(THREE) {
   bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const tex = softDisc(THREE, 96);
+  const coreMaterial = new THREE.MeshBasicMaterial({
+    map: tex, color: EDGE, transparent: true, opacity: 0.55,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const core = new THREE.Mesh(new THREE.PlaneGeometry(84, 60), coreMaterial);
+  core.position.z = -35;
+  scene.add(core);
   const bokeh = new THREE.Points(bg, new THREE.PointsMaterial({
     map: tex, size: 7, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0.8,
     blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
@@ -74,6 +81,7 @@ export function build(THREE) {
     },
     dispose() {
       mats.forEach((s) => { s.mesh.geometry.dispose(); s.mesh.material.dispose(); s.mesh.dispose(); });
+      core.geometry.dispose(); coreMaterial.dispose();
       bg.dispose(); bokeh.material.dispose(); tex.dispose();
     },
   };

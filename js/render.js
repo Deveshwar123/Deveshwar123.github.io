@@ -93,9 +93,6 @@ export function renderHero(d, art) {
   const resume = d.resume.assets.resumePdf;
   return html`
     <section class="hero" id="top" aria-labelledby="hero-name">
-      <div class="hero-backdrop" aria-hidden="true">
-        ${raw(art.heroGrid)}
-      </div>
       <div class="hero-copy">
         <p class="kicker hero-kicker">${H.kicker.split(' · ').map((k, i) => html`${i ? ' · ' : ''}<span class="kicker-item">${k}</span>`)}</p>
         <h1 class="hero-name" id="hero-name"><span class="visually-hidden">${person.name}</span><span class="sig" aria-hidden="true">${raw(art.signature)}</span></h1>

@@ -207,3 +207,14 @@ test('CRT screens go flat when focus is inside the media or motion is reduced', 
   await page.evaluate(() => document.documentElement.setAttribute('data-motion', 'reduced'));
   expect(await tilt()).toBe('none');
 });
+
+test('compact story, projects and contact never acquire a WebGL context', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-tier', 'compact');
+  for (const id of ['journey', 'experience', 'project-nfc-card', 'contact']) {
+    await page.locator('#' + id).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+  }
+  expect(await page.evaluate(() => window.__calls.contexts)).toBe(0);
+});

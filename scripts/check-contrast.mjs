@@ -20,15 +20,7 @@ function block(selector) {
 }
 const dark = block(':root {');
 const light = { ...dark, ...block(":root[data-theme='light'] {") };
-const worldDefaults = block(':where(.hero, .journey, .snapshot');
-const worlds = [
-  ['Hero and journey', '& :is(.hero, .journey)'],
-  ['Snapshot and experience', '& :is(.snapshot, .experience)'],
-  ['Finance inset', '& .hero-panel--chart'],
-  ['Projects', ''],
-  ['Skills, leadership and interests', '& :is(.skills, .leadership, .beyond)'],
-  ['Contact', '& .contact'],
-];
+const cinematic = { ...dark, ...block('main {') };
 
 function parse(c) {
   c = c.trim();
@@ -91,20 +83,17 @@ for (const [name, theme] of [['Dark', dark], ['Light', light]]) {
   for (const [fg, bgs, need, use] of PAIRS) {
     for (const bg of bgs) record(theme, fg, bg, need, use);
   }
-  for (const [world, selector] of worlds) {
-    const tokens = { ...theme, ...worldDefaults, ...(name === 'Dark' && selector ? block(selector) : {}) };
-    for (const bg of ['world-bg', 'world-surface']) {
-      for (const fg of ['world-ink', 'world-muted', 'world-accent']) record(tokens, fg, bg, 4.5, world);
-      for (const fg of ['focus-inner', 'control-border']) record(tokens, fg, bg, 3, world + ' controls');
-    }
+  for (const bg of ['world-bg', 'world-surface']) {
+    for (const fg of ['world-ink', 'world-muted', 'world-accent', 'copper']) record(cinematic, fg, bg, 4.5, 'PCB reading surfaces');
+    for (const fg of ['focus-inner', 'control-border']) record(cinematic, fg, bg, 3, 'PCB controls');
   }
   for (const fg of ['gallery-ink', 'gallery-muted', 'gallery-accent']) {
     for (const bg of ['gallery-bg', 'gallery-surface']) record(theme, fg, bg, 4.5, 'Gallery surround');
   }
   for (const color of ['code-ink', 'code-kw', 'code-str', 'code-num', 'code-fn', 'code-com', 'code-pun']) {
-    record(theme, color, 'panel-bg', 4.5, 'TideCast source');
+    record(cinematic, color, 'panel-bg', 4.5, 'TideCast source');
   }
-  const chart = { ...theme, ...worldDefaults, ...(name === 'Dark' ? block('& .hero-panel--chart') : {}) };
+  const chart = cinematic;
   for (const color of ['chart-up', 'chart-down', 'chart-ema-1', 'chart-ema-2']) {
     record(chart, color, 'world-surface', 4.5, 'Finance labels');
   }

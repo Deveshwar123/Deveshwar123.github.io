@@ -3,6 +3,7 @@
 // closing card. Every fact stays in the DOM and readable throughout; focus or an
 // anchor jump reveals its target at once. Not started under reduced motion.
 
+import { initFlow } from './flow.js';
 import { addTask, removeTask, wake } from './scheduler.js';
 import { easeOut, clamp } from './motion.js';
 
@@ -11,7 +12,7 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 export function initReveals(cfg) {
   const root = document.documentElement;
   const R = cfg.motion.reveal;
-  const cleanups = [];
+  const cleanups = [initFlow()];
   const io = new IntersectionObserver(onIntersect, { threshold: R.threshold });
   cleanups.push(() => io.disconnect());
   const handlers = new Map();

@@ -92,7 +92,7 @@ async function startReveals() {
 }
 
 // Project mini-worlds run in every tier (the NFC card stays interactive with
-// stepped poses under reduced motion). The moving tiers share one renderer.
+// stepped poses under reduced motion). Only the full tier draws through the shared renderer.
 let projects = null;
 let projectVersion = 0;
 async function startProjects() {
@@ -102,7 +102,7 @@ async function startProjects() {
   if (mod && version === projectVersion) projects = attempt('projects', () => mod.initProjects({ cfg, tier: story?.tier ?? 'static', report }));
 }
 
-// Full-tier section scenes (copper corridor, red neon) borrow the shared renderer.
+// Full-tier section scenes (copper corridor and contact core) borrow the shared renderer.
 let scenes = null;
 let sceneVersion = 0;
 async function startScenes() {
@@ -131,18 +131,27 @@ async function boot() {
 }
 boot();
 
-// Reduced motion switched on or off while the page is open: rebuild the tier.
-let lastReduced = motionMode().reduced;
-onMotionChange((m) => {
-  if (m.reduced === lastReduced) return;
-  lastReduced = m.reduced;
-  const pendingStory = startStory();
+// Rebuild across capability boundaries, including a resize across the compact breakpoint.
+let lastTier = chooseTier();
+function refreshTier() {
+  const tier = chooseTier();
+  if (tier === lastTier) return;
+  lastTier = tier;
+  const pending = startStory();
   const version = storyVersion;
-  if (m.reduced) startProjects();
-  else pendingStory.then(() => { if (version === storyVersion) startProjects(); });
+  if (tier !== 'full') {
+    startProjects();
+    startScenes();
+  }
   startReveals();
-  pendingStory.then(() => { if (version === storyVersion) startScenes(); });
-});
+  pending.then(() => {
+    if (version !== storyVersion) return;
+    startProjects();
+    startScenes();
+  });
+}
+onMotionChange(refreshTier);
+matchMedia(`(width < ${cfg.journey.compactBreakpoint}px)`).addEventListener('change', refreshTier);
 
 // Returning from the back-forward cache: re-measure without replaying the intro.
 addEventListener('pageshow', (e) => { if (e.persisted) { story?.remeasure?.(); refreshNav(); } });

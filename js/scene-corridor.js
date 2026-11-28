@@ -5,7 +5,7 @@
 import { rng, geometry, strips, softDisc } from './scene-common.js';
 
 const W = 7, H = 3.6, LEN = 260;
-const COPPER = 0xffad79, HOT = 0xffd3b0, BG = 0x0d1311;
+const COPPER = 0xffad79, HOT = 0xffd3b0, BG = 0x080b0d;
 
 // Surfaces: (u along the corridor, v across) → world position, with a normal.
 const SURF = {

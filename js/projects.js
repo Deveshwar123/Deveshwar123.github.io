@@ -141,11 +141,11 @@ function initNfc(fig, { cfg, tier, report, reduced }) {
   let gl = null;
   let glPending = null;
   let destroyed = false;
-  const wantsGl = tier === 'full' || tier === 'compact';
+  const wantsGl = tier === 'full';
   const ensureGl = () => {
     if (gl || glPending || !wantsGl || reduced()) return glPending;
     glPending = import('./board.js')
-      .then((mod) => destroyed || reduced() ? null : mod.createNfcGlView({ container: view, quality: tier === 'full' ? 'hi' : 'lo', onRelease: () => { dirty = true; wake(); }, onUpdate: () => { dirty = true; wake(); } }))
+      .then((mod) => destroyed || reduced() ? null : mod.createNfcGlView({ container: view, quality: 'hi', onRelease: () => { dirty = true; wake(); }, onUpdate: () => { dirty = true; wake(); } }))
       .then((v) => { if (!v) return; if (destroyed) { v.dispose(); return; } gl = v; if (visible) { measure(); gl.activate(size.w, size.h, ppu()); } dirty = true; wake(); })
       .catch((err) => { report('NFC 3D view', err); });
     return glPending;

@@ -222,3 +222,47 @@ test('at 360 px the name, artwork, introduction and links stack in reading order
   for (let i = 1; i < boxes.length; i++) expect(boxes[i].top).toBeGreaterThanOrEqual(boxes[i - 1].bottom);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
+
+for (const theme of ['light', 'dark']) {
+  test(`all nine sections share a continuous PCB backdrop in ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await page.goto('/');
+    const sections = page.locator('main section[id]');
+    await expect(sections).toHaveCount(9);
+    await expect(page.locator('.flow-field')).toHaveCSS('position', 'fixed');
+    for (const section of await sections.all()) {
+      const style = await section.evaluate(el => {
+        const s = getComputedStyle(el);
+        return [s.backgroundColor, s.backgroundImage, s.getPropertyValue('--world-bg').trim()];
+      });
+      expect(style).toEqual(['rgba(0, 0, 0, 0)', 'none', '#080b0d']);
+    }
+    for (const selector of ['.flow-field', '.flow-routes', '.crt-bezel', '.interest']) {
+      await expect(page.locator(selector).first()).toHaveCSS('transform', 'none');
+    }
+    // Sample the rendered gutter immediately above and below each boundary. A real seam is a step that
+    // stays at the boundary wherever it sits in the viewport; a fixed route trace can cross it at one
+    // scroll position only, so the quietest of three positions is the seam measurement.
+    for (const section of (await sections.all()).slice(1)) {
+      const deltas = [];
+      for (const fraction of [0.5, 0.35, 0.65]) {
+        await section.evaluate((el, f) => scrollBy({ top: el.getBoundingClientRect().top - innerHeight * f, behavior: 'instant' }), fraction);
+        const edge = Math.round(await section.evaluate(el => el.getBoundingClientRect().top));
+        const png = await page.screenshot({ clip: { x: 2, y: edge - 2, width: 6, height: 4 } });
+        deltas.push(await page.evaluate(async base64 => {
+          const img = new Image();
+          img.src = 'data:image/png;base64,' + base64;
+          await img.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width; canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const { data } = ctx.getImageData(0, 0, img.width, img.height);
+          const last = (img.height - 1) * img.width * 4;
+          return Math.max(...Array.from({ length: img.width * 4 }, (_, i) => Math.abs(data[i] - data[last + i])));
+        }, png.toString('base64')));
+      }
+      expect(Math.min(...deltas)).toBeLessThanOrEqual(12);
+    }
+  });
+}

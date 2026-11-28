@@ -55,11 +55,11 @@
   /* Colour: dark reference palette (neutral graphite, copper accent) */
   --bg: #080b0d;
   --hero-bg: #080b0d;
-  --gallery-bg: #f3f0e8;
-  --gallery-surface: #fffcf5;
-  --gallery-ink: #17201f;
-  --gallery-muted: #465652;
-  --gallery-accent: #225d55;
+  --gallery-bg: #080b0d;
+  --gallery-surface: #11191a;
+  --gallery-ink: #f4f1e9;
+  --gallery-muted: #bac6c3;
+  --gallery-accent: #a5ffe1;
   --control-border: #798580;
   --bg-raise: #131417;
   --surface: rgb(23 24 28 / 0.74);
@@ -248,149 +248,61 @@
   }
 }
 
-/* The hero, the story/experience corridor and the contact scene are always dark
-   "worlds", also in the light theme: each re-declares the dark reference tokens (and
-   its own world palette, as in the dark theme) so text, buttons, kickers and cards
-   inside it are all dark-theme styled. The header and the plain sections below keep
-   following the visitor's theme. */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) .hero, :root:not([data-theme='dark']) .journey {
-      color-scheme: dark;
-      --bg: #080b0d; --surface: rgb(23 24 28 / 0.74); --surface-solid: #17181c;
-      --ink: #f2f1ee; --ink-soft: #d2d1cd; --muted: #9d9ea4;
-      --border: rgb(255 255 255 / 0.12); --border-strong: rgb(255 255 255 / 0.3);
-      --control-border: #798580;
-      --copper: #c98a4b; --copper-strong: #dc9d5d; --gold: #cfb27a; --on-copper: #0b0c0e;
-      --focus-inner: #e3a868; --focus-outer: #0b0c0e;
-      --panel-bg: #15161a; --chart-tag-ink: #080b0d; --panel-bar: rgb(255 255 255 / 0.035); --panel-border: rgb(255 255 255 / 0.11);
-      --panel-shadow: 0 34px 70px -24px rgb(0 0 0 / 0.75); --code-ink: #e4e3df; --code-kw: #d99a5c; --code-str: #a6cc9f; --code-num: #dcbf7f; --code-fn: #93b7dd; --code-com: #8d8f96; --code-pun: #a9aab0;
-      --chart-up: #4fb08b; --chart-down: #e46d5e; --chart-ema-1: #d99a5c; --chart-ema-2: #a9aab0; --chart-rsi: #93b7dd; --chart-grid: rgb(255 255 255 / 0.07);
-      --line-frame: rgb(157 158 164 / 0.45); --line-wave: rgb(207 178 122 / 0.78); --line-silk: rgb(242 241 238 / 0.72); --line-board: rgb(157 158 164 / 0.6);
-      --world-bg: var(--hero-bg); --world-surface: #11171a; --world-ink: #f3f6f2; --world-muted: #bac6c3; --world-accent: #a5ffe1;
-    }
-  :root:not([data-theme='dark']) .experience {
-      color-scheme: dark;
-      --bg: #080b0d; --surface: rgb(23 24 28 / 0.74); --surface-solid: #17181c;
-      --ink: #f2f1ee; --ink-soft: #d2d1cd; --muted: #9d9ea4;
-      --border: rgb(255 255 255 / 0.12); --border-strong: rgb(255 255 255 / 0.3);
-      --control-border: #798580;
-      --copper: #c98a4b; --copper-strong: #dc9d5d; --gold: #cfb27a; --on-copper: #0b0c0e;
-      --focus-inner: #e3a868; --focus-outer: #0b0c0e;
-      --panel-bg: #15161a; --chart-tag-ink: #080b0d; --panel-bar: rgb(255 255 255 / 0.035); --panel-border: rgb(255 255 255 / 0.11);
-      --panel-shadow: 0 34px 70px -24px rgb(0 0 0 / 0.75); --code-ink: #e4e3df; --code-kw: #d99a5c; --code-str: #a6cc9f; --code-num: #dcbf7f; --code-fn: #93b7dd; --code-com: #8d8f96; --code-pun: #a9aab0;
-      --chart-up: #4fb08b; --chart-down: #e46d5e; --chart-ema-1: #d99a5c; --chart-ema-2: #a9aab0; --chart-rsi: #93b7dd; --chart-grid: rgb(255 255 255 / 0.07);
-      --line-frame: rgb(157 158 164 / 0.45); --line-wave: rgb(207 178 122 / 0.78); --line-silk: rgb(242 241 238 / 0.72); --line-board: rgb(157 158 164 / 0.6);
-      --world-bg: #101614; --world-surface: #18211e; --world-ink: #f3f5ef; --world-muted: #bbcac1; --world-accent: #ffad79;
-    }
-  :root:not([data-theme='dark']) .contact {
-      color-scheme: dark;
-      --bg: #080b0d; --surface: rgb(23 24 28 / 0.74); --surface-solid: #17181c;
-      --ink: #f2f1ee; --ink-soft: #d2d1cd; --muted: #9d9ea4;
-      --border: rgb(255 255 255 / 0.12); --border-strong: rgb(255 255 255 / 0.3);
-      --control-border: #798580;
-      --copper: #c98a4b; --copper-strong: #dc9d5d; --gold: #cfb27a; --on-copper: #0b0c0e;
-      --focus-inner: #e3a868; --focus-outer: #0b0c0e;
-      --panel-bg: #15161a; --chart-tag-ink: #080b0d; --panel-bar: rgb(255 255 255 / 0.035); --panel-border: rgb(255 255 255 / 0.11);
-      --panel-shadow: 0 34px 70px -24px rgb(0 0 0 / 0.75); --code-ink: #e4e3df; --code-kw: #d99a5c; --code-str: #a6cc9f; --code-num: #dcbf7f; --code-fn: #93b7dd; --code-com: #8d8f96; --code-pun: #a9aab0;
-      --chart-up: #4fb08b; --chart-down: #e46d5e; --chart-ema-1: #d99a5c; --chart-ema-2: #a9aab0; --chart-rsi: #93b7dd; --chart-grid: rgb(255 255 255 / 0.07);
-      --line-frame: rgb(157 158 164 / 0.45); --line-wave: rgb(207 178 122 / 0.78); --line-silk: rgb(242 241 238 / 0.72); --line-board: rgb(157 158 164 / 0.6);
-      --world-bg: #210c13; --world-surface: #33141d; --world-ink: #fff3ec; --world-muted: #e4c2c5; --world-accent: #ff9c96;
-    }
-}
-:root[data-theme='light'] .hero, :root[data-theme='light'] .journey {
-    color-scheme: dark;
-    --bg: #080b0d; --surface: rgb(23 24 28 / 0.74); --surface-solid: #17181c;
-    --ink: #f2f1ee; --ink-soft: #d2d1cd; --muted: #9d9ea4;
-    --border: rgb(255 255 255 / 0.12); --border-strong: rgb(255 255 255 / 0.3);
-    --control-border: #798580;
-    --copper: #c98a4b; --copper-strong: #dc9d5d; --gold: #cfb27a; --on-copper: #0b0c0e;
-    --focus-inner: #e3a868; --focus-outer: #0b0c0e;
-    --panel-bg: #15161a; --chart-tag-ink: #080b0d; --panel-bar: rgb(255 255 255 / 0.035); --panel-border: rgb(255 255 255 / 0.11);
-    --panel-shadow: 0 34px 70px -24px rgb(0 0 0 / 0.75); --code-ink: #e4e3df; --code-kw: #d99a5c; --code-str: #a6cc9f; --code-num: #dcbf7f; --code-fn: #93b7dd; --code-com: #8d8f96; --code-pun: #a9aab0;
-    --chart-up: #4fb08b; --chart-down: #e46d5e; --chart-ema-1: #d99a5c; --chart-ema-2: #a9aab0; --chart-rsi: #93b7dd; --chart-grid: rgb(255 255 255 / 0.07);
-    --line-frame: rgb(157 158 164 / 0.45); --line-wave: rgb(207 178 122 / 0.78); --line-silk: rgb(242 241 238 / 0.72); --line-board: rgb(157 158 164 / 0.6);
-    --world-bg: var(--hero-bg); --world-surface: #11171a; --world-ink: #f3f6f2; --world-muted: #bac6c3; --world-accent: #a5ffe1;
-  }
-:root[data-theme='light'] .experience {
-    color-scheme: dark;
-    --bg: #080b0d; --surface: rgb(23 24 28 / 0.74); --surface-solid: #17181c;
-    --ink: #f2f1ee; --ink-soft: #d2d1cd; --muted: #9d9ea4;
-    --border: rgb(255 255 255 / 0.12); --border-strong: rgb(255 255 255 / 0.3);
-    --control-border: #798580;
-    --copper: #c98a4b; --copper-strong: #dc9d5d; --gold: #cfb27a; --on-copper: #0b0c0e;
-    --focus-inner: #e3a868; --focus-outer: #0b0c0e;
-    --panel-bg: #15161a; --chart-tag-ink: #080b0d; --panel-bar: rgb(255 255 255 / 0.035); --panel-border: rgb(255 255 255 / 0.11);
-    --panel-shadow: 0 34px 70px -24px rgb(0 0 0 / 0.75); --code-ink: #e4e3df; --code-kw: #d99a5c; --code-str: #a6cc9f; --code-num: #dcbf7f; --code-fn: #93b7dd; --code-com: #8d8f96; --code-pun: #a9aab0;
-    --chart-up: #4fb08b; --chart-down: #e46d5e; --chart-ema-1: #d99a5c; --chart-ema-2: #a9aab0; --chart-rsi: #93b7dd; --chart-grid: rgb(255 255 255 / 0.07);
-    --line-frame: rgb(157 158 164 / 0.45); --line-wave: rgb(207 178 122 / 0.78); --line-silk: rgb(242 241 238 / 0.72); --line-board: rgb(157 158 164 / 0.6);
-    --world-bg: #101614; --world-surface: #18211e; --world-ink: #f3f5ef; --world-muted: #bbcac1; --world-accent: #ffad79;
-  }
-:root[data-theme='light'] .contact {
-    color-scheme: dark;
-    --bg: #080b0d; --surface: rgb(23 24 28 / 0.74); --surface-solid: #17181c;
-    --ink: #f2f1ee; --ink-soft: #d2d1cd; --muted: #9d9ea4;
-    --border: rgb(255 255 255 / 0.12); --border-strong: rgb(255 255 255 / 0.3);
-    --control-border: #798580;
-    --copper: #c98a4b; --copper-strong: #dc9d5d; --gold: #cfb27a; --on-copper: #0b0c0e;
-    --focus-inner: #e3a868; --focus-outer: #0b0c0e;
-    --panel-bg: #15161a; --chart-tag-ink: #080b0d; --panel-bar: rgb(255 255 255 / 0.035); --panel-border: rgb(255 255 255 / 0.11);
-    --panel-shadow: 0 34px 70px -24px rgb(0 0 0 / 0.75); --code-ink: #e4e3df; --code-kw: #d99a5c; --code-str: #a6cc9f; --code-num: #dcbf7f; --code-fn: #93b7dd; --code-com: #8d8f96; --code-pun: #a9aab0;
-    --chart-up: #4fb08b; --chart-down: #e46d5e; --chart-ema-1: #d99a5c; --chart-ema-2: #a9aab0; --chart-rsi: #93b7dd; --chart-grid: rgb(255 255 255 / 0.07);
-    --line-frame: rgb(157 158 164 / 0.45); --line-wave: rgb(207 178 122 / 0.78); --line-silk: rgb(242 241 238 / 0.72); --line-board: rgb(157 158 164 / 0.6);
-    --world-bg: #210c13; --world-surface: #33141d; --world-ink: #fff3ec; --world-muted: #e4c2c5; --world-accent: #ff9c96;
-  }
-
-/* Local reading surfaces inherit the user's theme unless overridden below. */
-:where(.hero, .journey, .snapshot, .experience, .projects, .skills, .leadership, .beyond, .contact, .hero-panel--chart) {
+/* The page artwork and its reading surfaces share the PCB palette in either theme. */
+main {
+  color-scheme: dark;
+  --bg: #080b0d;
   --world-bg: var(--bg);
-  --world-surface: var(--surface-solid);
-  --world-ink: var(--ink);
-  --world-muted: var(--muted);
-  --world-accent: var(--copper);
-}
-html:not([data-theme='light']) {
-  & :is(.hero, .journey) {
-    --world-bg: var(--hero-bg);
-    --world-surface: #11171a;
-    --world-ink: #f3f6f2;
-    --world-muted: #bac6c3;
-    --world-accent: #a5ffe1;
-  }
-  & :is(.snapshot, .experience) {
-    --world-bg: #101614;
-    --world-surface: #18211e;
-    --world-ink: #f3f5ef;
-    --world-muted: #bbcac1;
-    --world-accent: #ffad79;
-  }
-  & .hero-panel--chart {
-    --world-bg: #0a1519;
-    --world-surface: #122128;
-    --world-ink: #ecf6f6;
-    --world-muted: #b3cbcd;
-    --world-accent: #86dad8;
-  }
-  & :is(.skills, .leadership, .beyond) {
-    --world-bg: #101b29;
-    --world-surface: #182738;
-    --world-ink: #f2f6fb;
-    --world-muted: #bdcee0;
-    --world-accent: #9fceff;
-  }
-  & .contact {
-    --world-bg: #210c13;
-    --world-surface: #33141d;
-    --world-ink: #fff3ec;
-    --world-muted: #e4c2c5;
-    --world-accent: #ff9c96;
-  }
-}
-@media (prefers-color-scheme: light) {
-  html:not([data-theme]) :is(.hero, .journey, .snapshot, .experience, .skills, .leadership, .beyond, .contact, .hero-panel--chart) {
-    --world-bg: var(--bg);
-    --world-surface: var(--surface-solid);
-    --world-ink: var(--ink);
-    --world-muted: var(--muted);
-    --world-accent: var(--copper);
-  }
+  --world-surface: #11191a;
+  --world-ink: #f4f1e9;
+  --world-muted: #bac6c3;
+  --world-accent: #a5ffe1;
+  --control-border: #798580;
+  --bg-raise: #131417;
+  --surface: rgb(23 24 28 / 0.74);
+  --surface-solid: #17181c;
+  --ink: #f2f1ee;
+  --ink-soft: #d2d1cd;
+  --muted: #9d9ea4;
+  --border: rgb(255 255 255 / 0.12);
+  --border-strong: rgb(255 255 255 / 0.3);
+  --copper: #ffad79;
+  --copper-strong: #ffd0af;
+  --gold: #cfb27a;
+  --on-copper: #0b0c0e;
+  --header-glass: rgb(11 12 14 / 0.72);
+  --focus-inner: #e3a868;
+  --focus-outer: #0b0c0e;
+  --shadow: 0 24px 60px rgb(0 0 0 / 0.4);
+  --led: #ffd36a; /* the card's LED is yellow (KT-0805Y) */
+
+  /* Hero panels: code window and market chart */
+  --panel-bg: #15161a;
+  --chart-tag-ink: #080b0d;
+  --panel-bar: rgb(255 255 255 / 0.035);
+  --panel-border: rgb(255 255 255 / 0.11);
+  --panel-shadow: 0 34px 70px -24px rgb(0 0 0 / 0.75);
+  --code-ink: #e4e3df;
+  --code-kw: #d99a5c;
+  --code-str: #a6cc9f;
+  --code-num: #dcbf7f;
+  --code-fn: #a5ffe1;
+  --code-com: #8d8f96;
+  --code-pun: #a9aab0;
+  --chart-up: #4fb08b;
+  --chart-down: #ffad79;
+  --chart-ema-1: #d99a5c;
+  --chart-ema-2: #a9aab0;
+  --chart-rsi: #a5ffe1;
+  --chart-grid: rgb(255 255 255 / 0.07);
+
+  /* Line art */
+  --line-frame: rgb(157 158 164 / 0.45);
+  --line-arch: var(--copper);
+  --line-wave: rgb(207 178 122 / 0.78);
+  --line-ornament: var(--gold);
+  --line-silk: rgb(242 241 238 / 0.72);
+  --line-board: rgb(157 158 164 / 0.6);
+  --board-fill: #0d0f0e; /* the real card's black solder mask */
+
 }

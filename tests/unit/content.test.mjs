@@ -41,6 +41,7 @@ const visibleText = norm(
     .replace(/<script[\s\S]*?<\/script>/g, ' ')
     .replace(/<style[\s\S]*?<\/style>/g, ' ')
     .replace(/<svg[\s\S]*?<\/svg>/g, ' ')
+    .replace(/<wbr\s*\/?>/g, '') // a line-break opportunity, not a space
     .replace(/<[^>]+>/g, ' ')
     .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'),
 );

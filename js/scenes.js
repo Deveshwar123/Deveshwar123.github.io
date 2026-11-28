@@ -1,7 +1,6 @@
-// Section scenes on the full tier: a copper corridor behind Experience and a red
-// neon world behind Contact. Both borrow the page's single WebGL renderer (the
-// canvas moves into the section's scene host, never a second context), render
-// only while their section is on screen, and map the section's scroll fraction
+// Section scene on the full tier: a copper corridor behind Experience. It borrows
+// the page's single WebGL renderer (the canvas moves into the section's scene
+// host, never a second context), renders only while its section is on screen, and map the section's scroll fraction
 // to the camera, so one scroll position is always one frame. Fallback art is
 // generated into the page and stays when anything here is unavailable.
 
@@ -9,7 +8,7 @@ import { addTask, removeTask, wake } from './scheduler.js';
 import { motionMode, clamp } from './motion.js';
 import { getRenderer, claim, release } from './renderer.js';
 
-const MODULES = { corridor: () => import('./scene-corridor.js'), neon: () => import('./scene-neon.js') };
+const MODULES = { corridor: () => import('./scene-corridor.js') };
 
 export function initScenes({ tier, report }) {
   const noop = { destroy() {} };

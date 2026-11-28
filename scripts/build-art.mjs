@@ -40,19 +40,6 @@ function boardFaceBody() {
 }
 out('traces.svg', svg(`0 0 ${BOARD.W} ${BOARD.H}`, boardFaceBody()));
 
-// --- Closing ornament above the contact section: the same face-on copper, whose
-// job is sharing contact details, with its LED (CSS lights it once drawn) ---
-function closingCardSvg() {
-  const led = REAL_BOARD.parts.LED1.at;
-  const glow = `<g class="art-led" aria-hidden="true">
-<radialGradient id="closing-led-glow"><stop offset="0"/><stop offset="1" stop-opacity="0"/></radialGradient>
-<circle class="art-led-glow" cx="${led[0]}" cy="${led[1]}" r="60" fill="url(#closing-led-glow)" stroke="none"/>
-<circle class="art-led-core" cx="${led[0]}" cy="${led[1]}" r="7" stroke="none"/>
-</g>`;
-  return svg(`0 0 ${BOARD.W} ${BOARD.H}`, `${boardFaceBody()}\n${glow}`);
-}
-out('closing-card.svg', closingCardSvg());
-
 // --- Board, exploded line art (inspectable reference for the four groups) ---
 function explodedSvg() {
   const vw = 1200, vh = 820;

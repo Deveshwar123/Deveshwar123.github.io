@@ -52,13 +52,10 @@ test('role chips cite a bullet of the same role that names them, and show on tha
   assert.ok(validateConfig(c1).some((e) => /fields\.items\.vedam/.test(e)));
 });
 
-test('the closing ornament is the real card\'s copper with its LED, not the jali', () => {
-  const art = html.slice(html.indexOf('<div class="contact-art"'), html.indexOf('</svg>', html.indexOf('<div class="contact-art"')));
-  assert.match(art, /class="art closing-art"/);
-  assert.equal((art.match(/<path data-pair="arch-\d+"/g) || []).length, REAL_BOARD.antenna.length, 'one path per antenna turn');
-  const [lx, ly] = REAL_BOARD.parts.LED1.at;
-  assert.ok(art.includes(`class="art-led-core" cx="${lx}" cy="${ly}"`), 'the LED sits at its real position');
-  assert.doesNotMatch(art, /art-arches|art-waves|art-ornament/);
+test('contact is plain: no scene, canvas, closing art or animated extras', () => {
+  const c = html.slice(html.indexOf('id="contact"'), html.indexOf('<footer'));
+  assert.ok(c.includes('class="contact-panel"'));
+  assert.doesNotMatch(c, /<canvas|data-scene|class="scene|contact-art|closing-art|<svg class="art|<animate|<video/);
   assert.doesNotMatch(html, /closing-jali|Line art and 3D are original illustrations/);
   assert.doesNotMatch(html, /#glyph-arch"/);
 });
@@ -123,16 +120,16 @@ test('every project screen sits in a CRT bezel, with the NFC controls outside th
   assert.ok(nfc.indexOf('class="crt-bezel crt-bezel--flat"') >= 0, 'the NFC viewport is never tilted');
 });
 
-test('section scenes: exactly a corridor and a neon host, decorative, with a static fallback', () => {
+test('section scenes: exactly one corridor host, decorative, with a static fallback', () => {
   const hosts = [...html.matchAll(/<div class="scene scene--(\w+)" data-scene="(\w+)" aria-hidden="true">/g)].map((m) => m[2]);
-  assert.deepEqual(hosts, ['corridor', 'neon']);
+  assert.deepEqual(hosts, ['corridor']);
   const exp = html.slice(html.indexOf('id="experience"'), html.indexOf('id="projects"'));
   assert.ok(exp.includes('class="scene-strip"'), 'corridor fallback art is generated into the page');
   assert.ok(!/<canvas/.test(html), 'no canvas is generated; the shared renderer creates the only one');
 });
 
 test('scene modules use only the shared renderer and never create a context of their own', () => {
-  for (const f of ['js/scenes.js', 'js/scene-corridor.js', 'js/scene-neon.js', 'js/scene-common.js']) {
+  for (const f of ['js/scenes.js', 'js/scene-corridor.js', 'js/scene-common.js']) {
     const src = read(f);
     assert.ok(!/new THREE\.WebGLRenderer|getContext\(['"]webgl/.test(src), f);
   }

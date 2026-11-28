@@ -204,19 +204,6 @@ export function initReveals(cfg) {
     cleanups.push(() => { removeTask('timeline'); window.removeEventListener('resize', onResize); svg.remove(); root.classList.remove('has-timeline'); roles.forEach((r) => r.classList.remove('is-reached')); });
   }
 
-  // ---- Closing card: its copper draws once, then its LED lights, when the contact enters
-  const closing = document.querySelector('.closing-art');
-  if (closing) {
-    const paths = [...closing.querySelectorAll('path')];
-    for (const p of paths) { p.setAttribute('pathLength', '1'); p.style.strokeDasharray = '1'; p.style.strokeDashoffset = '-1'; }
-    closing.classList.add('is-armed');
-    observe(closing, () => {
-      closing.classList.add('is-drawn');
-      setTimeout(() => paths.forEach((p) => { p.removeAttribute('pathLength'); p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; }), cfg.motion.durations.reveal + 200);
-    });
-    cleanups.push(() => paths.forEach((p) => { p.removeAttribute('pathLength'); p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; }));
-  }
-
   root.classList.add('has-reveals');
   wake();
   return {

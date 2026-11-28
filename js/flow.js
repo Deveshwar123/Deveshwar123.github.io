@@ -18,7 +18,6 @@ export function initFlow() {
     ['#skills', 150, .33, .14],
     ['#leadership', 100, .22, .12],
     ['.interests', 185, .09, .05],
-    ['.contact-panel', 5, .42, .10],
   ].map(([selector, ...channels]) => ({ el: document.querySelector(selector), channels }))
     .filter(stop => stop.el);
   if (stops.length < 2) return () => {};

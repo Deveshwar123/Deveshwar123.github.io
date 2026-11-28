@@ -102,7 +102,7 @@ async function startProjects() {
   if (mod && version === projectVersion) projects = attempt('projects', () => mod.initProjects({ cfg, tier: story?.tier ?? 'static', report }));
 }
 
-// Full-tier section scenes (copper corridor and contact core) borrow the shared renderer.
+// Full-tier section scenes (copper corridor) borrow the shared renderer.
 let scenes = null;
 let sceneVersion = 0;
 async function startScenes() {

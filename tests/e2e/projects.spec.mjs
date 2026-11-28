@@ -158,7 +158,7 @@ test('project index links are plain anchors that land on their article and track
   expect(await page.evaluate(() => history.length)).toBe(before + 1);
 });
 
-test('the corridor and neon scenes share the single WebGL context and release it', async ({ page }) => {
+test('the corridor scene uses the single WebGL context and releases it', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => document.documentElement.getAttribute('data-tier'));
   test.skip(await page.locator('html').getAttribute('data-tier') !== 'full', 'WebGL2 unavailable in this run');
@@ -169,9 +169,10 @@ test('the corridor and neon scenes share the single WebGL context and release it
   }
   expect(await page.evaluate(() => window.__calls.contexts)).toBeLessThanOrEqual(1);
   await page.evaluate(() => document.getElementById('contact').scrollIntoView());
-  await expect(page.locator('.scene--neon.is-live')).toHaveCount(1, { timeout: 5000 });
-  await expect(page.locator('.scene--neon canvas')).toHaveCount(1);
-  await expect(page.locator('.scene--corridor.is-live')).toHaveCount(0);
+  await page.waitForTimeout(800);
+  await expect(page.locator('.scene.is-live')).toHaveCount(0);
+  await expect(page.locator('#contact canvas, #contact .scene')).toHaveCount(0);
+  expect(await page.evaluate(() => [...document.querySelectorAll('#contact, #contact *')].filter((e) => e.getAnimations().length).length)).toBe(0);
 });
 
 test('reduced motion draws no scene and creates no context', async ({ page }) => {

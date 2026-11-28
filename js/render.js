@@ -439,14 +439,12 @@ export function renderContact(d, art) {
   const resume = d.resume.assets.resumePdf;
   return html`
     <section class="section contact" id="contact" aria-labelledby="contact-title">
-      <div class="scene scene--neon" data-scene="neon" aria-hidden="true"></div>
-      <div class="contact-art" aria-hidden="true">${raw(art.closing)}</div>
       <div class="contact-panel">
       <p class="kicker" aria-hidden="true">${S.kicker}</p>
       <h2 class="section-title contact-title" id="contact-title">${S.title}</h2>
       <div class="contact-email">
         <p class="contact-label">${C.emailLabel}</p>
-        <p class="email-address">${links.email}</p>
+        <p class="email-address">${raw(links.email.split("@").map(escapeHtml).join("@<wbr>"))}</p>
         <p class="contact-email-actions">
           <a class="button button--primary" href="${safeUrl('mailto:' + links.email)}">${C.emailAction}${glyph('arrow')}</a>
           <button class="button copy-email" type="button" data-email="${links.email}" hidden><span class="copy-icon">${glyph('copy')}${glyph('check', 'glyph glyph-check')}</span><span class="copy-label">${C.copy}</span></button>

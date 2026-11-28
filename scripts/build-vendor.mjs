@@ -22,7 +22,7 @@ const THREE_EXPORTS = [
   'BufferGeometry', 'Float32BufferAttribute', 'Color', 'Vector2', 'Vector3', 'MathUtils',
   'TextureLoader', 'CanvasTexture', 'SRGBColorSpace', 'NoColorSpace', 'ACESFilmicToneMapping',
   'DoubleSide', 'FrontSide', 'BackSide',
-  // Procedural section scenes (copper corridor, red neon).
+  // Procedural section scenes (copper corridor).
   'Fog', 'InstancedMesh', 'Matrix4', 'Quaternion', 'Euler', 'AdditiveBlending', 'NoToneMapping', 'Points', 'PointsMaterial',
 ];
 

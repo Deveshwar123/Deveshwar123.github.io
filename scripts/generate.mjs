@@ -11,7 +11,6 @@ import * as R from '../js/render.js';
 import { codePanel, chartPanel } from './lib/hero-panels.mjs';
 import { heroPlate, heroGrid } from './lib/hero-plate.mjs';
 import { signatureMarkup } from './lib/signature.mjs';
-import { handMarkup } from './lib/hand.mjs';
 import { traceStrip } from './lib/scene-art.mjs';
 import { repoWindow } from './lib/repo-windows.mjs';
 
@@ -46,7 +45,6 @@ const art = {
   heroChart: chartPanel(HP.chart, JSON.parse(readFileSync(join(root, HP.chart.data), 'utf8'))),
   heroGrid: heroGrid(),
   signature: signatureMarkup(),
-  hand: handMarkup(),
   traceStrip: traceStrip(),
   heroCard: '<img class="hero-card" src="assets/svg/hero-pcb-dots.svg" width="1130" height="650" alt="" fetchpriority="high">',
   // Photoreal stills of the real card (scripts/render-stills.mjs); decorative, the

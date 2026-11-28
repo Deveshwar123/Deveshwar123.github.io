@@ -678,10 +678,7 @@ html[data-motion='reduced'] .interest-img { transition: none; }
   --ink-soft: var(--world-muted);
 }
 .hero-details { padding: var(--s2); background: var(--world-surface); }
-html:not([data-theme='light']) .hero-details { background: var(--world-bg); }
-@media (prefers-color-scheme: light) {
-  html:not([data-theme]) .hero-details { background: var(--world-surface); }
-}
+html .hero .hero-details { background: var(--world-bg); }
 .hero-fact dt { color: var(--world-accent); }
 .snapshot-instruments {
   margin-top: var(--s4);

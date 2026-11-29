@@ -256,6 +256,13 @@ ${W.steps.map((s, i) => html`                <li class="pipeline-step" data-step
             <figcaption class="world-caption">${W.description}</figcaption>
           </figure>`;
   }
+  if (p.id === 'receipts') {
+    return html`
+          <figure class="project-world world-receipts">
+            ${crt(html`<div class="world-art">${devices('receipts')}</div>`)}
+            <figcaption class="world-caption">${W.description}</figcaption>
+          </figure>`;
+  }
   return html`
           <figure class="project-world world-nfc">
             ${crt(html`<div class="world-art nfc-view" data-nfc-view>

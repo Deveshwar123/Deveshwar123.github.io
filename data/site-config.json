@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "meta": {
     "title": "Deveshwar Vankeswaram — Computer Engineering, Texas A&M",
-    "description": "Deveshwar Vankeswaram is a Computer Engineering student at Texas A&M University who builds software, hardware and the things between. Projects: AgriLife Research-to-Field (Google x Aggies in Tech Hackathon winner), TideCast, Vedam and an NFC business card PCB.",
+    "description": "Deveshwar Vankeswaram is a Computer Engineering student at Texas A&M University who builds software, hardware and the things between. Projects: AgriLife Research-to-Field (Google x Aggies in Tech Hackathon winner), Receipts, TideCast, Vedam and an NFC business card PCB.",
     "deployUrl": "https://deveshwar123.github.io/",
     "deployApproved": true,
     "socialImage": "assets/social-card.png",
@@ -202,30 +202,44 @@
         "layer": "Silkscreen",
         "skill": "Software & design",
         "text": "The face: TideCast, Vedam and VantaShala's UI.",
-        "evidence": ["projects.tidecast.b1", "projects.vedam.b1", "experience.vantashala.b2"]
+        "evidence": [
+          "projects.tidecast.b1",
+          "projects.vedam.b1",
+          "experience.vantashala.b2"
+        ]
       },
       {
         "layer": "Copper",
         "skill": "Hardware",
         "text": "I designed this board, its antenna and its LED.",
-        "evidence": ["projects.nfc-card.b1", "projects.nfc-card.b2"]
+        "evidence": [
+          "projects.nfc-card.b1",
+          "projects.nfc-card.b2"
+        ]
       },
       {
         "layer": "FR-4 core",
         "skill": "Leadership",
         "text": "Holds it together: I lead RHA's executive board.",
-        "evidence": ["leadership.rha.description"]
+        "evidence": [
+          "leadership.rha.description"
+        ]
       },
       {
         "layer": "Back",
         "skill": "Finance",
         "text": "Bull and bear: my TradingView indicator.",
-        "evidence": ["experience.quant-research.b1"]
+        "evidence": [
+          "experience.quant-research.b1"
+        ]
       }
     ],
     "projects": {
       "agrilife": {
         "description": "Screenshots of the live site: its About page on a laptop and the county field forecast on a phone."
+      },
+      "receipts": {
+        "description": "Screenshots of the live site: a sample LARP check and verdict on a laptop, the three outcomes on a phone."
       },
       "tidecast": {
         "description": "Screenshots of the live site on a laptop and phone, and the knuckle-reference measuring mode drawn as four steps.",
@@ -484,13 +498,30 @@
   "fields": {
     "note": "The hero's three disciplines (plus Web), shown as a tag on each role and featured project.",
     "items": {
-      "vantashala": ["Computer Science"],
-      "quant-research": ["Finance"],
-      "radicubs": ["Computer Engineering"],
-      "agrilife": ["Computer Science"],
-      "tidecast": ["Computer Science"],
-      "vedam": ["Web"],
-      "nfc-card": ["Computer Engineering"]
+      "vantashala": [
+        "Computer Science"
+      ],
+      "quant-research": [
+        "Finance"
+      ],
+      "radicubs": [
+        "Computer Engineering"
+      ],
+      "agrilife": [
+        "Computer Science"
+      ],
+      "receipts": [
+        "Computer Science"
+      ],
+      "tidecast": [
+        "Computer Science"
+      ],
+      "vedam": [
+        "Web"
+      ],
+      "nfc-card": [
+        "Computer Engineering"
+      ]
     }
   },
   "heroPanels": {

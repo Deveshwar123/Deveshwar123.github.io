@@ -45,6 +45,9 @@ const sites = [
     await page.mouse.click(vp.width / 2, vp.height / 2);
     await page.waitForTimeout(3500);
   } },
+  { id: 'receipts', url: 'https://receipts.us.com/', async ready(page) {
+    await page.waitForTimeout(1800);
+  } },
 ];
 const only = process.argv.slice(2);
 const browser = await chromium.launch({ channel: 'chrome' });

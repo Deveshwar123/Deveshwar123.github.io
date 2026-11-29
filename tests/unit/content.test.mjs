@@ -88,7 +88,7 @@ test('role, project and activity header lines reconstruct exactly', () => {
 test('every supplied bullet is present in the data', () => {
   const dataBullets = [...resume.experience, ...resume.projects].flatMap((e) => e.bullets.map((b) => b.sourceText ?? b.text));
   const supplied = [...bulletsOf('Experience'), ...bulletsOf('Projects')].filter((l) => /\.$/.test(l) && !/Live:|Code:/.test(l));
-  assert.equal(supplied.length, 17);
+  assert.equal(supplied.length, 19);
   for (const b of supplied) assert.ok(dataBullets.includes(b), `missing bullet: ${b}`);
 });
 
@@ -101,15 +101,15 @@ test('skills, certifications and interests match the supplied lists in order', (
   assert.deepEqual(resume.interests.map((s) => s.label), list('Interests: ', /, (?![^(]*\))/));
 });
 
-test('counts: 3 roles, 4 projects, 6 activities, 18 skills, 3 certifications, 4 interests', () => {
+test('counts: 3 roles, 5 projects, 6 activities, 18 skills, 3 certifications, 4 interests', () => {
   assert.equal(resume.experience.length, 3);
-  assert.equal(resume.projects.length, 4);
+  assert.equal(resume.projects.length, 5);
   assert.equal(resume.leadership.length, 6);
   assert.equal(resume.skills.languages.length + resume.skills.tools.length, 18);
   assert.equal(resume.certifications.length, 3);
   assert.equal(resume.interests.length, 4);
   assert.equal((html.match(/class="role" id="role-/g) || []).length, 3);
-  assert.equal((html.match(/<article class="project /g) || []).length, 4);
+  assert.equal((html.match(/<article class="project /g) || []).length, 5);
   assert.equal((html.match(/class="activity" id=/g) || []).length, 6);
 });
 

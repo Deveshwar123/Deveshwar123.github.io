@@ -21,6 +21,9 @@ Projects
 https://deveshwar123.github.io/AgriLife-Project/ · Code: github.com/Deveshwar123/AgriLife-Project
 • Built a bilingual (EN/ES) web app turning Texas A&M AgriLife research into practical farm guidance.
 • Built in React/TypeScript with a Gemini research chatbot and 5-day county forecasts via Open-Meteo.
+• Receipts, Creator & Developer, Nov 2026. Live: https://receipts.us.com
+• Built a Manifest V3 Chrome extension that checks claims in LinkedIn posts and profiles against public sources and shows the exact quote behind every verdict.
+• Wrote the evidence engine in vanilla JavaScript with Google Gemini; a claim is marked proven only when code verifies the quote on a real page, not the model.
 • TideCast, Full Stack Developer, Oct 2026. Live: https://tidecast-kdl9.onrender.com/backbone/ · Code:
 github.com/Deveshwar123/HowdyHackathon
 • Co-built a web app identifying a fish's species, length and weight from a single photo.

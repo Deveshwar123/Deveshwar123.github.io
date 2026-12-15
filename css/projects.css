@@ -1,0 +1,402 @@
+/* Featured Projects Section */
+.projects {
+  position: relative;
+  background-color: var(--color-ground-light, #f7f6f2);
+  color: var(--color-text-dark, #18181b);
+  overflow: clip;
+}
+
+/* Big kicker heading */
+.pr-head {
+  padding: clamp(2rem, 5vw, 4rem) clamp(1.5rem, 5vw, 4rem) 0;
+  pointer-events: none;
+  position: relative;
+  z-index: 2;
+}
+
+.pr-kicker {
+  font-family: 'Outfit', var(--font-display, sans-serif);
+  font-weight: 700;
+  font-size: clamp(2.75rem, 9vw, 8.5rem);
+  color: #d6d5d2;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+  text-transform: uppercase;
+  margin: 0;
+  user-select: none;
+}
+
+/* Stage & Ribbon defaults */
+.pr-stage {
+  width: 100%;
+  position: relative;
+}
+
+.pr-ribbon {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pr-panel {
+  box-sizing: border-box;
+}
+
+.pr-open {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  border-radius: 8px;
+  outline: none;
+  position: relative;
+}
+
+.pr-open:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 4px;
+}
+
+.pr-frame {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #14151a;
+  position: relative;
+}
+
+.pr-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+/* Caption typography */
+.pr-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.pr-caption-title {
+  font-family: 'Outfit', var(--font-display, sans-serif);
+  font-weight: 600;
+  font-size: 15px;
+  color: #18181b;
+}
+
+.pr-caption-meta {
+  font-size: 12px;
+  color: #71717a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pr-caption-counter {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  color: #52525b;
+  margin-left: auto;
+}
+
+/* ==========================================================================
+   Desktop Pinned 3D Ribbon (JS-active, viewport > 768px, motion allowed)
+   ========================================================================== */
+@media (min-width: 769px) and (prefers-reduced-motion: no-preference) {
+  .projects[data-js="true"] {
+    height: calc(var(--pr-count, 5) * 60vh);
+  }
+
+  .projects[data-js="true"] .pr-head {
+    position: absolute;
+    top: clamp(2rem, 4vw, 3.5rem);
+    left: clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  .projects[data-js="true"] .pr-pin {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .projects[data-js="true"] .pr-stage {
+    perspective: 1400px;
+    perspective-origin: 50% 50%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    user-select: none;
+    touch-action: pan-y;
+  }
+
+  .projects[data-js="true"] .pr-stage:active {
+    cursor: grabbing;
+  }
+
+  .projects[data-js="true"] .pr-ribbon {
+    width: 46vw;
+    height: 27vw;
+    position: relative;
+    transform-style: preserve-3d;
+  }
+
+  .projects[data-js="true"] .pr-panel {
+    position: absolute;
+    inset: 0;
+    width: 46vw;
+    height: 27vw;
+    border-radius: 14px;
+    background: #0b0c10;
+    padding: 10px;
+    transform-style: preserve-3d;
+    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.45);
+    transform: translateX(calc(var(--pr-off, 0) * 48vw))
+               translateY(var(--pr-y, 0px))
+               translateZ(calc(abs(var(--pr-off, 0)) * -220px))
+               rotateY(calc(var(--pr-off, 0) * -28deg))
+               rotateX(calc(var(--pr-off, 0) * var(--pr-off, 0) * 4deg));
+  }
+
+  .projects.is-pinned .pr-panel {
+    will-change: transform;
+  }
+
+  @supports not (transform: translateZ(abs(1px))) {
+    .projects[data-js="true"] .pr-panel {
+      transform: translateX(calc(var(--pr-off, 0) * 48vw))
+                 translateY(var(--pr-y, 0px))
+                 translateZ(calc(max(var(--pr-off, 0), -1 * var(--pr-off, 0)) * -220px))
+                 rotateY(calc(var(--pr-off, 0) * -28deg))
+                 rotateX(calc(var(--pr-off, 0) * var(--pr-off, 0) * 4deg));
+    }
+  }
+
+  .projects[data-js="true"] .pr-caption {
+    position: absolute;
+    top: calc(100% + 18px);
+    left: 0;
+    right: 0;
+    opacity: var(--pr-active, 0);
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+}
+
+/* ==========================================================================
+   No-JS / Reduced Motion / Mobile (<= 768px): flat scroll-snap cards
+   ========================================================================== */
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+  .projects {
+    height: auto !important;
+    padding-bottom: 2rem;
+  }
+
+  .pr-pin {
+    position: relative !important;
+    height: auto !important;
+  }
+
+  .pr-stage {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding: 1.5rem clamp(1rem, 4vw, 2rem) 2.5rem;
+  }
+
+  .pr-ribbon {
+    display: flex;
+    flex-direction: row;
+    width: max-content;
+    gap: 1.25rem;
+  }
+
+  .pr-panel {
+    position: relative !important;
+    width: 78vw !important;
+    max-width: 520px;
+    height: calc(78vw * 0.58) !important;
+    max-height: 310px;
+    scroll-snap-align: center;
+    border-radius: 14px;
+    background: #0b0c10;
+    padding: 10px;
+    flex-shrink: 0;
+    box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.35);
+  }
+
+  .pr-caption {
+    margin-top: 10px;
+    opacity: 1 !important;
+  }
+}
+
+/* In no-JS mode: flat cards and inline details */
+.projects:not([data-js="true"]) .pr-stage {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 1.5rem clamp(1rem, 4vw, 2rem);
+}
+
+.projects:not([data-js="true"]) .pr-ribbon {
+  display: flex;
+  gap: 1.25rem;
+  width: max-content;
+}
+
+.projects:not([data-js="true"]) .pr-panel {
+  width: 78vw;
+  max-width: 520px;
+  height: calc(78vw * 0.58);
+  max-height: 310px;
+  scroll-snap-align: center;
+  background: #0b0c10;
+  padding: 10px;
+  border-radius: 14px;
+  flex-shrink: 0;
+}
+
+.projects:not([data-js="true"]) .pr-caption {
+  margin-top: 10px;
+}
+
+.projects:not([data-js="true"]) .pr-close {
+  display: none;
+}
+
+.projects:not([data-js="true"]) .pr-detail {
+  display: block;
+  margin: 0;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+}
+
+/* ==========================================================================
+   Overlay Sheet Modal (JS mode)
+   ========================================================================== */
+.projects[data-js="true"] .pr-detail {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(10, 10, 10, 0.85);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  align-items: center;
+  justify-content: center;
+}
+
+.projects[data-js="true"] .pr-detail[data-open] {
+  display: flex;
+}
+
+.pr-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  background: #141414;
+  color: #ededed;
+  border-radius: 0;
+  padding: 0;
+  box-sizing: border-box;
+  box-shadow: none;
+  margin: 0;
+}
+
+.pr-close {
+  position: absolute;
+  top: clamp(1rem, 2vw, 1.5rem);
+  right: clamp(1rem, 2vw, 1.5rem);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: rgba(255, 255, 255, 0.9);
+  color: #18181b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.pr-close:hover {
+  background: #ffffff;
+  transform: scale(1.06);
+}
+
+.pr-close:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+html.sheet-open {
+  overflow: hidden !important;
+}
+
+/* Detail inner layout */
+.pr-sheet .project {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+@media (min-width: 900px) {
+  .pr-sheet .project {
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 3rem;
+    align-items: start;
+  }
+}
+
+/* a project without a desktop screenshot shows its title on a plain plate */
+.pr-thumb-text {
+  display: grid; place-items: center;
+  aspect-ratio: 16 / 10; width: 100%;
+  background: #111; color: #f2f2f2;
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(1.5rem, 3vw, 2.75rem);
+  text-transform: uppercase; letter-spacing: -0.02em;
+}
+
+/* decorative big number: pseudo-element text */
+.pr-kicker::before { content: attr(data-text); }
+
+/* the caption has its own light backing, so it reads the same whether it sits under the panel
+   (motion) or inside the dark panel (reduced motion / no JS) */
+.pr-caption { background: #f7f6f2; border-radius: 8px; padding: 6px 10px; }
+.pr-caption-meta { color: #52525b; }
+
+/* project detail articles sit on #141414: secondary text needs light ink (>= 4.5:1) */
+article.project .project-award,
+article.project .meta,
+article.project .meta time,
+article.project figcaption { color: #b4b4b4; }
+article.project { --copper: #b4b4b4; --muted: #a3a3a3; }
+article.project .pipeline-label { color: #b4b4b4; }

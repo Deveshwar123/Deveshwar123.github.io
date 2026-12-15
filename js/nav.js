@@ -1,136 +1,269 @@
-// Navigation: header glass state, the small-screen menu, in-page links (smooth
-// scroll, real hash history, focus on the destination heading) and passive
-// chapter tracking. Passive scrolling never moves focus or writes history.
+// Navigation: the header's ground (light/dark) mirrors the section under it,
+// the nav link for the section most in view gets aria-current, the small-screen
+// menu traps focus, and in-page links scroll with the smooth scroller when one
+// is running. Passive scrolling never moves focus or writes history.
 
-import { addTask, wake } from './scheduler.js';
-import { motionMode } from './motion.js';
+const MOBILE_MAX = 767; // keep in step with the CSS breakpoint (768px)
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+const THRESHOLDS = Array.from({ length: 21 }, (_, i) => i / 20);
 
-const nativeScroller = {
-  y: () => window.scrollY,
-  scrollTo(y, { immediate = false } = {}) {
-    window.scrollTo({ top: y, behavior: immediate || motionMode().reduced ? 'auto' : 'smooth' });
-  },
+const root = document.documentElement;
+
+let header = null;
+let navEl = null;
+let navList = null;
+let toggle = null;
+let links = [];
+let groundSections = [];
+let groundIO = null;
+let activeIO = null;
+let activeLink = null;
+const visibility = new Map(); // section element → visible fraction of the viewport
+const linkFor = new Map();    // section element → nav link
+
+const reducedMotion = () => {
+  try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
 };
 
-let scroller = nativeScroller;
-let headerH = 64;
-let threshold = 40;
-let chapters = [];
-let currentChapter = null;
-const header = document.getElementById('site-header');
-
-export function setScroller(s) { scroller = s || nativeScroller; }
-export const getScroller = () => scroller;
-
-function measure() {
-  headerH = header ? header.getBoundingClientRect().height : 64;
-  const y = window.scrollY;
-  chapters = [...document.querySelectorAll('.chapter-link')].map((a) => {
-    const el = document.getElementById(a.hash.slice(1));
-    return { a, el, top: el ? el.getBoundingClientRect().top + y : Infinity };
-  });
+function headerHeight() {
+  if (!header) return 64;
+  const h = Math.round(header.getBoundingClientRect().height);
+  return h > 0 ? h : 64;
 }
 
-// Document Y that places el just below the fixed header.
-export function targetY(el) {
-  if (el.id === 'journey' && document.documentElement.dataset.tier) {
-    el = el.querySelector('.beat') ?? el;
+// ---- Ground inversion -------------------------------------------------------
+
+function setGround(ground) {
+  if (!header || !ground) return;
+  if (header.dataset.ground !== ground) header.dataset.ground = ground;
+}
+
+function syncGroundNow() {
+  if (!header || !groundSections.length) return;
+  const probe = headerHeight() + 1;
+  for (const s of groundSections) {
+    const r = s.getBoundingClientRect();
+    if (r.top <= probe && r.bottom > probe) { setGround(s.dataset.ground); return; }
   }
-  const sm = parseFloat(getComputedStyle(el).scrollMarginTop);
-  const margin = Number.isFinite(sm) ? sm : headerH + 16;
-  return Math.max(0, el.getBoundingClientRect().top + window.scrollY - margin);
 }
 
-function focusDestination(el) {
-  const t = el.matches('h1, h2, h3') ? el : el.querySelector('h1, h2, h3') || el;
-  if (!t.hasAttribute('tabindex')) {
-    t.setAttribute('tabindex', '-1');
-    t.addEventListener('blur', () => t.removeAttribute('tabindex'), { once: true });
+function buildGroundObserver() {
+  groundIO?.disconnect();
+  groundIO = null;
+  groundSections = [...document.querySelectorAll('section[data-ground]')];
+  if (!header || !groundSections.length) return;
+  const h = headerHeight();
+  const vh = window.innerHeight || 800;
+  const bottom = Math.max(0, vh - h - 2); // a ~2px band right under the header
+  try {
+    groundIO = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) setGround(e.target.dataset.ground);
+    }, { rootMargin: `-${h}px 0px -${bottom}px 0px`, threshold: 0 });
+    for (const s of groundSections) groundIO.observe(s);
+  } catch { /* no IntersectionObserver: the static ground stays */ }
+  syncGroundNow();
+}
+
+// ---- Active link ------------------------------------------------------------
+
+function pickActive() {
+  let best = null;
+  let bestV = 0;
+  for (const [section, v] of visibility) {
+    if (v > bestV) { bestV = v; best = section; }
   }
-  t.focus({ preventScroll: true });
+  const link = best ? linkFor.get(best) : null;
+  if (link === activeLink) return;
+  for (const a of links) a.removeAttribute('aria-current');
+  if (link) link.setAttribute('aria-current', 'true');
+  activeLink = link || null;
 }
 
-export function goTo(hash, { focus = true, history: push = true, immediate = false } = {}) {
-  const el = document.getElementById(hash.replace(/^#/, ''));
-  if (!el) return false;
-  document.dispatchEvent(new CustomEvent('portfolio:navigate', { detail: { hash } }));
-  scroller.scrollTo(targetY(el), { immediate });
-  if (push && location.hash !== hash) history.pushState(null, '', hash);
-  if (focus) focusDestination(el);
-  return true;
-}
-
-function onClick(e) {
-  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  const a = e.target.closest('a[href^="#"]');
-  if (!a || a.getAttribute('href') === '#') return;
-  const hash = a.getAttribute('href');
-  if (!document.getElementById(hash.slice(1))) return;
-  e.preventDefault();
-  closeMenu();
-  goTo(hash);
-}
-
-function update() {
-  const y = scroller.y();
-  header?.classList.toggle('is-scrolled', y > threshold);
-  const probe = y + headerH + window.innerHeight * 0.3;
-  let next = null;
-  for (const c of chapters) if (c.top <= probe) next = c;
-  if (next !== currentChapter) {
-    currentChapter?.a.removeAttribute('aria-current');
-    next?.a.setAttribute('aria-current', 'location');
-    currentChapter = next;
+function buildActiveObserver() {
+  activeIO?.disconnect();
+  activeIO = null;
+  visibility.clear();
+  linkFor.clear();
+  for (const a of links) {
+    const id = (a.getAttribute('href') || '').slice(1);
+    const el = id ? document.getElementById(id) : null;
+    if (el && !linkFor.has(el)) linkFor.set(el, a);
   }
-  return false;
+  if (!linkFor.size) return;
+  try {
+    activeIO = new IntersectionObserver((entries) => {
+      const vh = window.innerHeight || 1;
+      for (const e of entries) {
+        visibility.set(e.target, e.isIntersecting ? e.intersectionRect.height / vh : 0);
+      }
+      pickActive();
+    }, { threshold: THRESHOLDS });
+    for (const el of linkFor.keys()) activeIO.observe(el);
+  } catch { /* no IntersectionObserver: no active state */ }
 }
 
 // ---- Small-screen menu ------------------------------------------------------
-let menu = null;
-function closeMenu() {
-  if (!menu?.nav.classList.contains('is-open')) return;
-  menu.nav.classList.remove('is-open');
-  menu.button.setAttribute('aria-expanded', 'false');
-}
-function initMenu() {
-  const nav = document.querySelector('.primary-nav');
-  const button = nav?.querySelector('.menu-toggle');
-  if (!nav || !button) return;
-  menu = { nav, button };
-  // Collapsing is CSS (html.nav-collapsible, set before first paint); here we only
-  // close the menu when the viewport grows past the breakpoint.
-  const mq = matchMedia('(max-width: 767px)'); // keep in step with css/base.css
-  const setMode = () => { if (!mq.matches) closeMenu(); };
-  button.addEventListener('click', () => {
-    const open = !nav.classList.contains('is-open');
-    nav.classList.toggle('is-open', open);
-    button.setAttribute('aria-expanded', String(open));
-  });
-  nav.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && nav.classList.contains('is-open')) { closeMenu(); button.focus(); }
-  });
-  nav.addEventListener('focusout', (e) => { if (!nav.contains(e.relatedTarget)) closeMenu(); });
-  mq.addEventListener('change', setMode);
-  setMode();
+
+const isOpen = () => root.classList.contains('menu-open');
+
+function menuFocusables() {
+  const scope = navEl || navList;
+  const list = scope ? [...scope.querySelectorAll(FOCUSABLE)] : [];
+  if (toggle) list.unshift(toggle);
+  return list.filter((el) => el.offsetParent !== null || el === toggle);
 }
 
-// Re-apply an initial or restored hash once layout (fonts, track height) settles.
-export function restoreHash() {
-  if (location.hash.length > 1 && document.getElementById(location.hash.slice(1))) {
-    goTo(location.hash, { focus: false, history: false, immediate: true });
+function onMenuKeydown(e) {
+  if (!isOpen()) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeMenu({ focusToggle: true }); return; }
+  if (e.key !== 'Tab') return;
+  const items = menuFocusables();
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (e.shiftKey && (active === first || !items.includes(active))) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
   }
 }
 
-export function refreshNav() { measure(); update(); }
+function openMenu() {
+  if (isOpen()) return;
+  root.classList.add('menu-open');
+  toggle?.setAttribute('aria-expanded', 'true');
+  document.addEventListener('keydown', onMenuKeydown, true);
+  const items = menuFocusables();
+  (items.find((el) => el !== toggle) || toggle)?.focus();
+}
 
-export function initNav(cfg) {
-  threshold = cfg.motion.headerGlassAt;
-  measure();
-  document.addEventListener('click', onClick);
-  window.addEventListener('scroll', wake, { passive: true });
-  window.addEventListener('resize', () => { measure(); wake(); }, { passive: true });
-  window.addEventListener('popstate', () => { measure(); });
-  addTask('nav', update);
-  initMenu();
-  update();
+export function closeMenu({ focusToggle = false } = {}) {
+  if (!isOpen()) return;
+  root.classList.remove('menu-open');
+  toggle?.setAttribute('aria-expanded', 'false');
+  document.removeEventListener('keydown', onMenuKeydown, true);
+  if (focusToggle) toggle?.focus();
+}
+
+// ---- Smooth in-page navigation ---------------------------------------------
+
+function scrollToEl(el, { immediate = false } = {}) {
+  const lenis = window.__lenis;
+  if (lenis && typeof lenis.scrollTo === 'function') {
+    try { lenis.scrollTo(el, { offset: 0, immediate }); return; } catch { /* fall through */ }
+  }
+  try {
+    el.scrollIntoView({ behavior: immediate || reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  } catch {
+    el.scrollIntoView();
+  }
+}
+
+function onDocumentClick(e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest?.('a[href^="#"]');
+  if (!a) return;
+  const hash = a.getAttribute('href');
+  if (!hash || hash === '#') return;
+  const el = document.getElementById(hash.slice(1));
+  if (!el) return;
+  e.preventDefault();
+  closeMenu();
+  scrollToEl(el);
+  // Move keyboard focus with the scroll (skip link, in-page links), as the browser would.
+  if (!el.matches('a[href],button,input,select,textarea,[tabindex]')) el.setAttribute('tabindex', '-1');
+  el.focus({ preventScroll: true });
+  if (location.hash !== hash) {
+    try { history.pushState(null, '', hash); } catch { /* ignore */ }
+  }
+}
+
+// ---- Public API -------------------------------------------------------------
+
+function onFocusIn(e) {
+  const el = e.target;
+  if (!el || !el.getBoundingClientRect) return;
+  if (el.closest?.('header.site-header') || el.classList?.contains('skip-link')) return;
+  const h = headerHeight() + 16;
+  const r = el.getBoundingClientRect();
+  if (r.top < h) {
+    const diff = r.top - h;
+    const lenis = window.__lenis;
+    if (lenis && typeof lenis.scrollTo === 'function') {
+      try { lenis.scrollTo(window.scrollY + diff, { immediate: true }); return; } catch { /* ignore */ }
+    }
+    window.scrollBy(0, diff);
+  }
+}
+
+export function refreshNav() {
+  const h = headerHeight();
+  root.style.setProperty('--header-h', `${h}px`);
+  buildGroundObserver();
+  buildActiveObserver();
+  syncGroundNow();
+  pickActive();
+}
+
+// Re-apply an initial or restored hash once layout has settled.
+export function restoreHash() {
+  const hash = location.hash;
+  if (!hash || hash.length < 2) return;
+  let el = null;
+  try { el = document.getElementById(decodeURIComponent(hash.slice(1))); } catch { el = null; }
+  if (!el) return;
+  scrollToEl(el, { immediate: true });
+}
+
+export function initNav(cfg = {}) {
+  header = document.querySelector('header.site-header');
+  navList = document.getElementById('nav-links');
+  navEl = navList?.closest('nav') || document.querySelector('nav.nav-pill');
+  toggle = document.querySelector('.menu-toggle');
+  links = navList ? [...navList.querySelectorAll('a[href^="#"]')] : [];
+
+  refreshNav();
+
+  document.addEventListener('click', onDocumentClick);
+
+  if (toggle) {
+    toggle.setAttribute('aria-expanded', String(isOpen()));
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isOpen()) closeMenu({ focusToggle: true });
+      else openMenu();
+    });
+  }
+  navList?.addEventListener('click', (e) => { if (e.target.closest('a')) closeMenu(); });
+  window.addEventListener('focusin', onFocusIn);
+
+  let raf = 0;
+  const onResize = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      if (window.innerWidth > MOBILE_MAX) closeMenu();
+      refreshNav();
+    });
+  };
+  window.addEventListener('resize', onResize, { passive: true });
+  window.addEventListener('orientationchange', onResize, { passive: true });
+  document.fonts?.ready.then(() => refreshNav()).catch(() => {});
+
+  return {
+    refresh: refreshNav,
+    destroy() {
+      document.removeEventListener('click', onDocumentClick);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+      document.removeEventListener('keydown', onMenuKeydown, true);
+      window.removeEventListener('focusin', onFocusIn);
+      groundIO?.disconnect();
+      activeIO?.disconnect();
+      closeMenu();
+    },
+  };
 }

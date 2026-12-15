@@ -155,12 +155,16 @@ html.has-timeline .timeline::before { background: var(--border-strong); }
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--s5);
   align-items: center;
-  padding: var(--s5);
-  margin-bottom: var(--s4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  padding: clamp(3rem, 6vw, 5rem) max(clamp(1.5rem, 5vw, 4rem), calc((100vw - 1200px) / 2));
+  margin: 0;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  box-sizing: border-box;
+  border: none;
+  border-radius: 0;
+  background: #141414;
+  box-shadow: none;
   scroll-margin-top: calc(var(--header-h) + var(--s2));
 }
 .project-title { font-size: clamp(2.375rem, 4vw, 3.5rem); font-weight: 600; }

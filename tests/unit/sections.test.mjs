@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateResume, validateConfig, DISCIPLINES, resolveEvidence } from '../../scripts/validate-content.mjs';
-import { REAL_BOARD } from '../../js/board-data.js';
 import { escapeHtml } from '../../js/render.js';
 
 const read = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
@@ -53,7 +52,7 @@ test('role chips cite a bullet of the same role that names them, and show on tha
 });
 
 test('contact is plain: no scene, canvas, closing art or animated extras', () => {
-  const c = html.slice(html.indexOf('id="contact"'), html.indexOf('<footer'));
+  const c = html.slice(html.indexOf('id="contact"'), html.indexOf('<footer class="site-footer"'));
   assert.ok(c.includes('class="contact-panel"'));
   assert.doesNotMatch(c, /<canvas|data-scene|class="scene|contact-art|closing-art|<svg class="art|<animate|<video/);
   assert.doesNotMatch(html, /closing-jali|Line art and 3D are original illustrations/);
@@ -67,45 +66,15 @@ test('the TideCast screenshot hides the leaderboard name, now and on recapture',
   assert.match(capture, /await s\.redact\?\.\(page\)/);
 });
 
-test('each of the card\'s four layers is one skill, backed by résumé lines, in story order', () => {
-  const layers = config.illustrations.layers;
-  assert.deepEqual(layers.map((l) => l.layer), ['Silkscreen', 'Copper', 'FR-4 core', 'Back'], 'top to bottom, as projection.js stacks them');
-  for (const l of layers) for (const ref of l.evidence) assert.ok(resolveEvidence(resume, ref), `${l.layer}: ${ref}`);
-  const list = html.slice(html.indexOf('<ul class="layer-list">'), html.indexOf('</ul>', html.indexOf('<ul class="layer-list">')));
-  for (const l of layers) assert.ok(list.includes(`<strong class="layer-skill">${escapeHtml(l.skill)}</strong>`) && list.includes(escapeHtml(l.text)), l.layer);
-  const c1 = clone(config); c1.illustrations.layers[3].evidence = ['experience.quant-research.b9'];
-  assert.ok(validateConfig(c1, resume).some((e) => /does not resolve/.test(e)));
-  const c2 = clone(config); c2.illustrations.layers.pop();
-  assert.ok(validateConfig(c2, resume).some((e) => /four layers/.test(e)));
-});
-
-test('the story ends whole: the layers rejoin and the last beat shows the lit card', () => {
-  const beats = config.illustrations.beats;
-  assert.deepEqual(beats.map((b) => b.id), ['story-board', 'story-back', 'story-layers', 'story-whole']);
-  assert.equal(beats.length, config.journey.captionWindows.length);
-  const whole = html.slice(html.indexOf('id="story-whole"'), html.indexOf('</li>', html.indexOf('id="story-whole"')));
-  assert.match(whole, /src="assets\/board\/card-lit\.webp"/);
-  assert.doesNotMatch(html, /yrs backtested/, 'the snapshot no longer counts backtest years');
-});
-
-test('the pinned code and market instruments each appear once, inside Snapshot', () => {
-  const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-  const start = page.indexOf('id="snapshot"');
-  const end = page.indexOf('</section>', start);
-  for (const panel of ['hero-panel--code', 'hero-panel--chart']) {
-    assert.equal(page.split(panel).length, 2);
-    assert.ok(page.indexOf(panel) > start && page.indexOf(panel) < end);
+test('project ribbon: one panel per project, in order, AgriLife first, each opening its own details', () => {
+  const ribbon = html.slice(html.indexOf('class="pr-ribbon"'), html.indexOf('</ol>', html.indexOf('class="pr-ribbon"')));
+  const ids = [...ribbon.matchAll(/aria-controls="project-([\w-]+)-details"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, resume.projects.map((p) => p.id));
+  assert.equal(ids[0], 'agrilife');
+  for (const id of ids) {
+    assert.equal(html.split(`id="project-${id}-details"`).length - 1, 1, id);
+    assert.equal(html.split(`id="project-${id}"`).length - 1, 1, id);
   }
-  assert.match(page.slice(start, end), />TideCast source<\/a>/);
-});
-
-test('project index: one link per article, in article order, AgriLife first, each target exists once', () => {
-  const nav = html.slice(html.indexOf('class="project-index"'), html.indexOf('</nav>', html.indexOf('class="project-index"')));
-  const hrefs = [...nav.matchAll(/href="#(project-[\w-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(hrefs, resume.projects.map((p) => `project-${p.id}`));
-  assert.equal(hrefs[0], 'project-agrilife');
-  for (const h of hrefs) assert.equal(html.split(`id="${h}"`).length - 1, 1, h);
-  assert.ok(nav.includes(`aria-label="${config.labels.project.indexLabel}"`));
 });
 
 test('every project screen sits in a CRT bezel, with the NFC controls outside the glass', () => {
@@ -118,20 +87,4 @@ test('every project screen sits in a CRT bezel, with the NFC controls outside th
   const glass = nfc.slice(nfc.indexOf('class="crt-glass"'), nfc.indexOf('class="nfc-controls"'));
   assert.ok(glass.includes('data-nfc-view') && !glass.includes('nfc-controls'));
   assert.ok(nfc.indexOf('class="crt-bezel crt-bezel--flat"') >= 0, 'the NFC viewport is never tilted');
-});
-
-test('section scenes: exactly one corridor host, decorative, with a static fallback', () => {
-  const hosts = [...html.matchAll(/<div class="scene scene--(\w+)" data-scene="(\w+)" aria-hidden="true">/g)].map((m) => m[2]);
-  assert.deepEqual(hosts, ['corridor']);
-  const exp = html.slice(html.indexOf('id="experience"'), html.indexOf('id="projects"'));
-  assert.ok(exp.includes('class="scene-strip"'), 'corridor fallback art is generated into the page');
-  assert.ok(!/<canvas/.test(html), 'no canvas is generated; the shared renderer creates the only one');
-});
-
-test('scene modules use only the shared renderer and never create a context of their own', () => {
-  for (const f of ['js/scenes.js', 'js/scene-corridor.js', 'js/scene-common.js']) {
-    const src = read(f);
-    assert.ok(!/new THREE\.WebGLRenderer|getContext\(['"]webgl/.test(src), f);
-  }
-  assert.ok(/getRenderer/.test(read('js/scenes.js')));
 });

@@ -37,7 +37,7 @@ export function signatureMarkup() {
     const stroke = g.name === 'swash'
       ? `M${g.bb[0] - 40} ${g.bb[3]}C${g.bb[0] + 900} ${g.bb[3]} ${g.bb[0] + 2600} ${g.bb[3] - 70} ${g.bb[2] + 60} ${g.bb[1]}`
       : sweep(g.bb, g.name.length === 1 ? 70 : 90, 0.2);
-    masks.push(`<mask id="${id}" maskUnits="userSpaceOnUse" x="${vx}" y="${vy}" width="${vw}" height="${vh}"><path class="sig-wipe" data-i="${i}" d="${stroke}"/></mask>`);
+    masks.push(`<mask id="${id}" maskUnits="userSpaceOnUse" x="${vx}" y="${vy}" width="${vw}" height="${vh}"><path class="sig-wipe" data-i="${i}" pathLength="1" d="${stroke}"/></mask>`);
     inks.push(`<path class="sig-ink" mask="url(#${id})" d="${g.d}"/>`);
   });
   return `<svg class="sig-svg" viewBox="${viewBox.join(' ')}" aria-hidden="true" focusable="false"><defs>${masks.join('')}</defs>${inks.join('')}</svg>`;

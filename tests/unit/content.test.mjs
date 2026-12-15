@@ -108,9 +108,9 @@ test('counts: 3 roles, 5 projects, 6 activities, 18 skills, 3 certifications, 4 
   assert.equal(resume.skills.languages.length + resume.skills.tools.length, 18);
   assert.equal(resume.certifications.length, 3);
   assert.equal(resume.interests.length, 4);
-  assert.equal((html.match(/class="role" id="role-/g) || []).length, 3);
+  assert.equal((html.match(/class="xp-panel role[^"]*" id="role-/g) || []).length, 3);
   assert.equal((html.match(/<article class="project /g) || []).length, 5);
-  assert.equal((html.match(/class="activity" id=/g) || []).length, 6);
+  assert.equal((html.match(/class="xp-panel activity[^"]*" id="activity-/g) || []).length, 6);
 });
 
 test('every data string appears verbatim in the generated page', () => {
@@ -120,15 +120,18 @@ test('every data string appears verbatim in the generated page', () => {
   assert.ok(visibleText.includes('Let’s build something.'));
 });
 
-test('hero: one h1 with the name; the three projects, major, university and GPA are in the hero', () => {
+test('hero: one h1 with the name, the two-line headline and the handwritten name; education facts sit in About', () => {
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
-  const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="journey"'));
+  const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="about"'));
   assert.match(hero, /<h1[^>]*>.*Deveshwar.*Vankeswaram.*<\/h1>/s);
-  for (const p of resume.projects) assert.ok(hero.includes(`href="#project-${p.id}">${p.title.replace(/&/g, '&amp;')}</a>`), p.id);
-  assert.ok(hero.includes('B.S. Computer Engineering, Minor in Computer Science'));
-  assert.ok(hero.includes('Texas A&amp;M University'));
-  assert.ok(hero.includes('4.0/4.0'));
-  assert.ok(hero.includes('href="#projects"'), 'See my work skips the journey');
+  for (const line of config.labels.hero.headline) assert.ok(hero.includes(line), line);
+  assert.match(hero, /<div class="hero-sign"><svg class="sig-svg"[^>]*aria-hidden="true"/);
+  assert.doesNotMatch(hero, /hero-silhouette|hero-portrait/);
+  for (const p of resume.projects) assert.ok(hero.includes(`href="#project-${p.id}"`), p.id);
+  const about = html.slice(html.indexOf('<section class="about"'), html.indexOf('</section>', html.indexOf('<section class="about"')));
+  assert.ok(about.includes('B.S. Computer Engineering, Minor in Computer Science'));
+  assert.ok(about.includes('Texas A&amp;M University'));
+  assert.ok(about.includes('4.0/4.0'));
 });
 
 test('heading levels never skip and match the section structure', () => {
@@ -167,7 +170,7 @@ test('missing destinations render no buttons; supplied ones do', () => {
   const pdf = resume.assets.resumePdf;
   const links = html.match(/href="assets\/Deveshwar_Vankeswaram_Resume\.pdf\?v=[0-9a-f]{10}" type="application\/pdf" download="Deveshwar_Vankeswaram_Resume\.pdf"/g) || [];
   if (!pdf.approved) return assert.equal(links.length, 0, 'no résumé link until an approved PDF exists');
-  assert.equal(links.length, 3, 'header, hero and contact link the résumé');
+  assert.ok(links.length >= 2, 'the header and contact (at least) link the résumé');
   const bytes = readFileSync(join(root, pdf.path));
   assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
   assert.ok(bytes.length < 300 * 1024, 'the résumé stays small');

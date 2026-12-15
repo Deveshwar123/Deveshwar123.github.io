@@ -21,7 +21,15 @@
     "primaryNav": "Primary",
     "nav": [
       {
-        "label": "Work",
+        "label": "Home",
+        "href": "#top"
+      },
+      {
+        "label": "About me",
+        "href": "#about"
+      },
+      {
+        "label": "Experience",
         "href": "#experience"
       },
       {
@@ -80,7 +88,14 @@
       "seeWork": "See my work",
       "resume": "Résumé ↓",
       "loading": "Loading",
-      "skipIntro": "Skip intro"
+      "skipIntro": "Skip intro",
+      "headline": [
+        "EXPLORE MY",
+        "PORTFOLIO"
+      ],
+      "roleLine": "Computer Engineering · Computer Science · Finance",
+      "portraitAlt": "Portrait of Deveshwar Vankeswaram",
+      "scrollLabel": "Scroll to about"
     },
     "journey": {
       "title": "Inside the card",
@@ -164,6 +179,14 @@
       "note": "The 3D card and its line art are rendered from the card’s real fabrication files. Content is generated from my résumé data and my public GitHub READMEs.",
       "credits": "Photo credits",
       "creditsChanges": "cropped and resized"
+    },
+    "brand": "DEVESHWAR",
+    "loader": {
+      "word": "DEVESHWAR."
+    },
+    "about": {
+      "title": "About me",
+      "kicker": "Discipline & craft"
     }
   },
   "illustrations": {
@@ -557,6 +580,13 @@
     "card": {
       "discipline": "Computer Engineering",
       "caption": "NFC card PCB"
+    }
+  },
+  "hero": {
+    "image": {
+      "src": "assets/photos/hero-silhouette-800.webp",
+      "srcset": "assets/photos/hero-silhouette-800.webp 800w, assets/photos/hero-silhouette-1200.webp 1200w",
+      "sizes": "(max-width: 768px) 80vw, 38vw"
     }
   }
 }

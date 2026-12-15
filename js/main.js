@@ -2,12 +2,12 @@
 // enhancement initialises in isolation, and a failure is reported once and
 // leaves the static page (content, links and static art) untouched.
 
-import { runIntro } from './intro.js';
-import { initSignature } from './signature.js';
+import { tick } from './clock.js';
 import { initTheme } from './theme.js';
 import { initMotion, motionMode, onMotionChange } from './motion.js';
 import { initNav, refreshNav, restoreHash } from './nav.js';
 import { initContact } from './contact.js';
+import { runLoader } from './loader.js';
 
 const root = document.documentElement;
 const cfg = JSON.parse(document.getElementById('site-config').textContent);
@@ -25,135 +25,133 @@ async function attemptAsync(name, fn) {
   try { return await fn(); } catch (err) { report(name, err); return undefined; }
 }
 
-// --- Essentials first: theme, motion mode, navigation -------------------------
+const clamp = (v, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
+
+// Layout variables travel as data-vars="--name: value;" (inline style attributes are blocked by
+// the CSP); setting them through the CSSOM is allowed.
+for (const el of document.querySelectorAll('[data-vars]')) {
+  for (const pair of el.dataset.vars.split(';')) {
+    const i = pair.indexOf(':');
+    if (i > 0) el.style.setProperty(pair.slice(0, i).trim(), pair.slice(i + 1).trim());
+  }
+}
+
+// --- Essentials first: theme and motion mode ---------------------------------
 attempt('theme', () => initTheme(cfg));
 attempt('motion', () => initMotion(cfg));
-const introRan = attempt('intro', () => runIntro({ cfg }));
-attempt('signature', () => initSignature({ introRan: Boolean(introRan) }));
 attempt('nav', () => initNav(cfg));
 attempt('contact', () => initContact(cfg));
 document.querySelector('.footer-controls')?.removeAttribute('hidden');
 root.classList.add('is-enhanced');
 
-// Viewport picks framing and texture quality. The lazy renderer decides GPU availability.
-export function chooseTier() {
-  if (motionMode().reduced) return 'static';
-  return innerWidth < cfg.journey.compactBreakpoint ? 'compact' : 'full';
+const fontsSettled = Promise.race([
+  document.fonts?.ready ?? Promise.resolve(),
+  new Promise((r) => setTimeout(r, 1500)),
+]);
+
+// --- Smooth scroll + hero parallax, driven by one rAF loop --------------------
+const hero = document.querySelector('section.hero');
+let lenis = null;
+let lenisPending = null;
+let rafId = 0;
+
+function setHeroP(p) {
+  hero?.style.setProperty('--hero-p', p.toFixed(4));
 }
 
-const fontsSettled = Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 1500))]);
-
-// Optional modules start loading only after the first contentful paint, so the
-// readable page always wins the network and main thread.
-const firstPaint = new Promise((resolve) => {
-  if (performance.getEntriesByType('paint').some((e) => e.name === 'first-contentful-paint')) { resolve(); return; }
-  try {
-    new PerformanceObserver((list, obs) => {
-      if (list.getEntries().some((e) => e.name === 'first-contentful-paint')) { obs.disconnect(); resolve(); }
-    }).observe({ type: 'paint', buffered: true });
-  } catch { resolve(); }
-  setTimeout(resolve, 1200);
-}).then(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))));
-
-let story = null;
-let storyVersion = 0;
-async function startStory() {
-  const version = ++storyVersion;
-  const current = () => version === storyVersion;
-  const tier = chooseTier();
-  if (story) { attempt('journey teardown', () => story.destroy()); story = null; }
-  root.removeAttribute('data-tier');
-  if (tier === 'static') { root.classList.add('story-settled'); refreshNav(); return; }
-  await Promise.all([fontsSettled, firstPaint]);
-  if (!current()) return;
-  const mod = await attemptAsync('journey module', () => import('./journey.js'));
-  if (!mod) { root.classList.add('story-settled'); return; }
-  if (!current()) return;
-  const result = await attemptAsync('journey', () => mod.createStory({ cfg, tier, report, current }));
-  if (!current()) return;
-  story = result;
-  if (story) root.setAttribute('data-tier', story.tier);
-  else root.classList.add('story-settled');
-  refreshNav();
+let cachedHeroSpan = 1;
+function updateHeroSpan() {
+  if (!hero) return;
+  cachedHeroSpan = Math.max(1, (hero.offsetHeight || window.innerHeight) * 0.9);
+}
+if (hero) {
+  updateHeroSpan();
+  window.addEventListener('resize', updateHeroSpan, { passive: true });
+  if (typeof ResizeObserver !== 'undefined') {
+    const heroRO = new ResizeObserver(() => updateHeroSpan());
+    heroRO.observe(hero);
+  }
 }
 
-// After-content motion (count-ups, timeline trace, line reveals): not under
-// reduced motion, and torn down if reduced motion switches on.
-let reveals = null;
-let revealVersion = 0;
-async function startReveals() {
-  const version = ++revealVersion;
-  if (reveals) { attempt('reveals teardown', () => reveals.destroy()); reveals = null; }
-  if (motionMode().reduced) return;
-  await fontsSettled;
-  const mod = await attemptAsync('reveals module', () => import('./reveal.js'));
-  if (version !== revealVersion || motionMode().reduced) return;
-  reveals = mod ? attempt('reveals', () => mod.initReveals(cfg)) : null;
+function heroProgress() {
+  if (!hero) return 0;
+  return clamp(window.scrollY / cachedHeroSpan, 0, 1);
+}
+function frame(time) {
+  rafId = requestAnimationFrame(frame);
+  if (lenis) { try { lenis.raf(time); } catch (err) { report('smooth scroll frame', err); } }
+  setHeroP(heroProgress());
+  // every section updates from the same scroll position, in this same frame
+  try { tick(lenis ? lenis.scroll : window.scrollY); } catch (err) { report('scroll clock', err); }
+}
+function startLoop() { if (!rafId) rafId = requestAnimationFrame(frame); }
+function stopLoop() { if (rafId) cancelAnimationFrame(rafId); rafId = 0; }
+
+function stopSmooth() {
+  stopLoop();
+  if (lenis) {
+    attempt('smooth scroll teardown', () => lenis.destroy());
+    lenis = null;
+  }
+  try { delete window.__lenis; } catch { window.__lenis = undefined; }
+  setHeroP(0);
 }
 
-// Project mini-worlds run in every tier (the NFC card stays interactive with
-// stepped poses under reduced motion). Only the full tier draws through the shared renderer.
-let projects = null;
-let projectVersion = 0;
-async function startProjects() {
-  const version = ++projectVersion;
-  if (projects) { attempt('projects teardown', () => projects.destroy()); projects = null; }
-  const mod = await attemptAsync('projects module', () => import('./projects.js'));
-  if (mod && version === projectVersion) projects = attempt('projects', () => mod.initProjects({ cfg, tier: story?.tier ?? 'static', report }));
+async function startSmooth() {
+  if (motionMode().reduced) { stopSmooth(); return; }
+  if (!lenis) {
+    lenisPending = lenisPending || attemptAsync('smooth scroll module', () => import('lenis'));
+    const mod = await lenisPending;
+    const Lenis = mod?.default ?? mod?.Lenis;
+    if (motionMode().reduced) { stopSmooth(); return; }
+    if (Lenis) {
+      lenis = attempt('smooth scroll', () => new Lenis({ lerp: 0.08, smoothWheel: true })) ?? null;
+      if (lenis) window.__lenis = lenis;
+    }
+  }
+  // The loop also drives the hero parallax, so it runs even without Lenis.
+  startLoop();
 }
 
-// Full-tier section scenes (copper corridor) borrow the shared renderer.
-let scenes = null;
-let sceneVersion = 0;
-async function startScenes() {
-  const version = ++sceneVersion;
-  if (scenes) { attempt('scenes teardown', () => scenes.destroy()); scenes = null; }
-  const tier = story?.tier ?? chooseTier();
-  if (tier !== 'full') return;
-  await fontsSettled;
-  const mod = await attemptAsync('scenes module', () => import('./scenes.js'));
-  if (mod && version === sceneVersion && chooseTier() === 'full') scenes = attempt('scenes', () => mod.initScenes({ tier, report }));
+onMotionChange((m) => {
+  if (m.reduced) stopSmooth();
+  else startSmooth();
+});
+
+// Section scenes: each module exports init<Name>({ reduced }) → { destroy }. One failing
+// leaves its section static; motion changes rebuild them all.
+const SECTIONS = [
+  ['hero-sign', './hero-sign.js', 'initHeroSign'],
+  ['about', './about.js', 'initAbout'],
+  ['experience', './experience.js', 'initExperience'],
+  ['projects', './projects-ribbon.js', 'initProjects'],
+  ['ring', './ring.js', 'initRing'],
+  ['ide', './ide.js', 'initIde'],
+];
+let sectionHandles = [];
+async function startSections() {
+  for (const h of sectionHandles) attempt('section teardown', () => h?.destroy?.());
+  sectionHandles = [];
+  const reduced = motionMode().reduced;
+  for (const [name, path, fn] of SECTIONS) {
+    const mod = await attemptAsync(`${name} module`, () => import(path));
+    const handle = mod?.[fn] ? attempt(name, () => mod[fn]({ reduced })) : undefined;
+    if (handle) sectionHandles.push(handle);
+  }
 }
+onMotionChange(() => { startSections(); });
 
 async function boot() {
-  await startStory();
+  await attemptAsync('loader', () => runLoader({ reduced: motionMode().reduced }));
+  await startSmooth();
+  await startSections();
   await fontsSettled;
   refreshNav();
   restoreHash();
-  await startReveals();
-  await startProjects();
-  startScenes();
-  const skills = await attemptAsync('skills module', () => import('./skills-board.js'));
-  if (skills) attempt('skills', () => skills.initSkills(cfg));
-  // Final, optional polish: a failure here never affects navigation or content.
-  const cursor = await attemptAsync('cursor module', () => import('./cursor.js'));
-  if (cursor) attempt('cursor', () => cursor.initCursor(cfg));
 }
 boot();
 
-// Rebuild across capability boundaries, including a resize across the compact breakpoint.
-let lastTier = chooseTier();
-function refreshTier() {
-  const tier = chooseTier();
-  if (tier === lastTier) return;
-  lastTier = tier;
-  const pending = startStory();
-  const version = storyVersion;
-  if (tier !== 'full') {
-    startProjects();
-    startScenes();
-  }
-  startReveals();
-  pending.then(() => {
-    if (version !== storyVersion) return;
-    startProjects();
-    startScenes();
-  });
-}
-onMotionChange(refreshTier);
-matchMedia(`(width < ${cfg.journey.compactBreakpoint}px)`).addEventListener('change', refreshTier);
-
-// Returning from the back-forward cache: re-measure without replaying the intro.
-addEventListener('pageshow', (e) => { if (e.persisted) { story?.remeasure?.(); refreshNav(); } });
+// Returning from the back-forward cache: re-measure the nav bands.
+addEventListener('pageshow', (e) => { if (e.persisted) refreshNav(); });
 
 export { cfg, report, attempt, attemptAsync };

@@ -25,7 +25,7 @@ test('the data validates and the page shows one card per repo, after the three f
   assert.ok(html.indexOf('id="more-on-github"') > html.indexOf('id="project-nfc-card"'));
   assert.equal((block.match(/<article class="repo /g) || []).length, github.items.length);
   for (const p of github.items) {
-    assert.ok(block.includes(`id="repo-${p.id}-title">${p.title}</h4>`), p.id);
+    assert.ok(block.includes(`id="repo-${p.id}-title">${p.title}</h3>`), p.id);
     assert.ok(block.includes(repoWindow(p)), `${p.id}: index.html carries the generated window`);
   }
 });

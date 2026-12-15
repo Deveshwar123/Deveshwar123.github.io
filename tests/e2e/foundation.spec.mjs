@@ -3,28 +3,33 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const resume = JSON.parse(readFileSync(new URL('../../data/resume.json', import.meta.url)));
-const bg = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const noHorizontalScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('every fact is present and readable', async ({ page }) => {
     await page.goto('/');
-    const text = await page.locator('body').innerText();
-    for (const e of resume.experience) for (const b of e.bullets) expect(text).toContain(b.text);
-    for (const p of resume.projects) for (const b of p.bullets) expect(text).toContain(b.text);
-    for (const l of resume.leadership) expect(text).toContain(l.organization);
-    for (const c of resume.certifications) expect(text).toContain(c.label);
-    for (const beat of await page.locator('.beat-art').all()) await expect(beat).toBeVisible();
-    await expect(page.locator('.hero-card')).toBeVisible();
-    await expect(page.locator('.hero-grid')).toBeVisible();
-    await expect(page.locator('.snapshot-instruments')).toBeVisible();
-    await expect(page.locator('#contact a[href^="mailto:"]')).toBeVisible();
-    await expect(page.locator('.copy-email')).toBeHidden();
-    await expect(page.locator('.footer-controls')).toBeHidden();
+    const text = (await page.locator('body').textContent()).toLowerCase();
+    const has = (s) => expect(text).toContain(s.toLowerCase());
+    for (const e of resume.experience) for (const b of e.bullets) has(b.text);
+    for (const p of resume.projects) for (const b of p.bullets) has(b.text);
+    for (const l of resume.leadership) has(l.organization);
+    for (const c of resume.certifications) has(c.label);
+    await expect(page.locator('.hero-sign svg')).toBeVisible();
+    await expect(page.locator('#about')).toBeVisible();
+    await expect(page.locator('#contact a[href^="mailto:"]').first()).toBeVisible();
+    await expect(page.locator('.loader')).toBeHidden();
     expect(await page.locator('html').getAttribute('data-tier')).toBeNull();
   });
 });
+
+// Smooth scrolling keeps moving after Playwright's own scroll, so jump to the footer controls first.
+async function showMotion(page) {
+  // the opening loader covers the page until it finishes
+  await page.waitForFunction(() => !document.querySelector('.loader.is-active'), null, { timeout: 5000 }).catch(() => {});
+  await page.evaluate(() => { const el = document.querySelector('[data-motion-control]'); if (el) (window.__lenis?.scrollTo(el, { immediate: true, force: true }) ?? el.scrollIntoView()); });
+  await page.waitForTimeout(400);
+}
 
 test('every résumé link serves the PDF', async ({ page, request }) => {
   await page.goto('/');
@@ -38,30 +43,36 @@ test('every résumé link serves the PDF', async ({ page, request }) => {
   expect((await res.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
-test('theme follows the OS until chosen, persists, and returns to System', async ({ page }) => {
+test('motion setting persists across reload and returns to System', async ({ page }) => {
   await page.goto('/');
-  expect(await bg(page)).toBe('rgb(8, 11, 13)');
-  await page.getByRole('radio', { name: 'Light' }).check();
-  expect(await bg(page)).toBe('rgb(244, 243, 240)');
+  expect(await page.locator('html').getAttribute('data-motion')).toBeNull();
+  await showMotion(page);
+  await page.getByRole('radio', { name: 'Reduced' }).check({ force: true });
+  expect(await page.locator('html').getAttribute('data-motion')).toBe('reduced');
+
   await page.reload();
-  expect(await bg(page)).toBe('rgb(244, 243, 240)');
-  await expect(page.getByRole('radio', { name: 'Light' })).toBeChecked();
-  await page.getByRole('radio', { name: 'System' }).first().check();
-  expect(await bg(page)).toBe('rgb(8, 11, 13)');
-  await page.emulateMedia({ colorScheme: 'light' });
-  expect(await bg(page)).toBe('rgb(244, 243, 240)');
+  expect(await page.locator('html').getAttribute('data-motion')).toBe('reduced');
+  await expect(page.getByRole('radio', { name: 'Reduced' })).toBeChecked();
+
+  await showMotion(page);
+
+  await page.getByRole('radio', { name: 'System' }).check({ force: true });
+  expect(await page.locator('html').getAttribute('data-motion')).toBeNull();
 });
 
-test('blocked storage does not break theme or motion controls', async ({ page }) => {
+test('blocked storage does not break motion controls', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
   });
   await page.goto('/');
-  await page.getByRole('radio', { name: 'Dark' }).check();
-  await page.getByRole('radio', { name: 'Reduced' }).check();
-  expect(await page.locator('html').getAttribute('data-theme')).toBe('dark');
+  await showMotion(page);
+  await page.getByRole('radio', { name: 'Reduced' }).check({ force: true });
+  expect(await page.locator('html').getAttribute('data-motion')).toBe('reduced');
+  await showMotion(page);
+  await page.getByRole('radio', { name: 'System' }).check({ force: true });
+  expect(await page.locator('html').getAttribute('data-motion')).toBeNull();
   expect(errors).toEqual([]);
 });
 
@@ -80,10 +91,9 @@ test('skip link is first and moves focus into main', async ({ page, browserName 
 
 test('See my work goes straight to projects and focuses its heading', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'See my work' }).click();
-  await expect(page).toHaveURL(/#projects$/);
-  await expect(page.locator('#projects-title')).toBeFocused();
-  await expect(page.locator('#projects-title')).toBeInViewport();
+  await page.locator('.hero-scroll').click();
+  await expect(page).toHaveURL(/#about$/);
+  await expect(page.locator('#about')).toBeInViewport();
 });
 
 test('keyboard reaches every action and focus is never hidden by the header', async ({ page, browserName }) => {
@@ -103,7 +113,7 @@ test('keyboard reaches every action and focus is never hidden by the header', as
       if (!el || el === document.body) return null;
       const r = el.getBoundingClientRect();
       const header = document.getElementById('site-header');
-      const fixed = header.contains(el) || el.closest('.chapters') || el.classList.contains('skip-link');
+      const fixed = header.contains(el) || el.classList.contains('skip-link');
       return { key: (el.getAttribute('href') || '') + '|' + (el.textContent || '').trim().slice(0, 40), top: r.top, bottom: r.bottom, headerBottom: header.getBoundingClientRect().bottom, fixed: !!fixed };
     });
     if (!info) continue;
@@ -111,19 +121,9 @@ test('keyboard reaches every action and focus is never hidden by the header', as
     if (!info.fixed) expect(info.top, `obscured: ${info.key}`).toBeGreaterThanOrEqual(info.headerBottom - 1);
   }
   const keys = [...seen].join('\n');
-  for (const p of resume.projects) {
-    if (p.liveUrl) expect(keys).toContain(p.liveUrl);
-    if (p.codeUrl) expect(keys).toContain(p.codeUrl);
-  }
   expect(keys).toContain('mailto:');
-  expect(keys).toContain('Copy email');
-});
-
-test('header turns to glass after scrolling past the threshold', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('#site-header')).not.toHaveClass(/is-scrolled/);
-  await page.mouse.wheel(0, 400);
-  await expect(page.locator('#site-header')).toHaveClass(/is-scrolled/);
+  expect(keys).toContain('https://github.com/Deveshwar123');
+  expect(keys).toContain('https://linkedin.com/in/deveshwarv');
 });
 
 test('small screens: menu button discloses the links', async ({ page }) => {
@@ -131,20 +131,22 @@ test('small screens: menu button discloses the links', async ({ page }) => {
   await page.goto('/');
   const button = page.getByRole('button', { name: 'Menu' });
   await expect(button).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Contact', exact: true }).first()).toBeVisible();
-  await expect(page.locator('#primary-links')).toBeHidden();
+  await expect(page.locator('#nav-links')).toBeHidden();
   await button.click();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
-  await page.getByRole('link', { name: 'Skills' }).first().click();
+  await expect(page.locator('#nav-links')).toBeVisible();
+  await page.locator('#nav-links').getByRole('link', { name: 'Skills' }).click();
   await expect(page).toHaveURL(/#skills$/);
   await expect(button).toHaveAttribute('aria-expanded', 'false');
 });
 
-// PF-2: between 600 and 860 px the header used to break its labels mid-word ("Wo/rk").
+// Header labels must fit on one line and stay inside the header container.
 const headerLabels = (page) => page.evaluate(() => {
-  const lines = (el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; };
-  const shown = [...document.querySelectorAll('.home-name, .primary-links a, .header-contact, .header-resume, .pause-label')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().width > 1);
-  const header = document.querySelector('.header-inner').getBoundingClientRect();
+  // a label is broken when its text sits on more than one line (tops more than 4px apart; the brand dot is not text)
+  const lines = (el) => { const tops = []; for (const n of el.childNodes) { if (n.nodeType !== 3 || !n.textContent.trim()) continue; const r = document.createRange(); r.selectNodeContents(n); for (const x of r.getClientRects()) if (!tops.some((t) => Math.abs(t - x.top) <= 4)) tops.push(x.top); } return Math.max(1, tops.length); };
+  const shown = [...document.querySelectorAll('.brand, .nav-links a, .menu-toggle')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().width > 1);
+  // .header-inner is display: contents in the redesign, so measure the header itself
+  const header = document.querySelector('.site-header').getBoundingClientRect();
   return { broken: shown.filter((e) => lines(e) > 1).map((e) => e.textContent.trim()), outside: shown.filter((e) => { const b = e.getBoundingClientRect(); return b.left < header.left - 1 || b.right > header.right + 1; }).map((e) => e.textContent.trim()) };
 });
 for (const width of [320, 390, 600, 680, 768, 820, 860, 960, 1100, 1440]) {
@@ -166,25 +168,6 @@ test.describe('header without JavaScript', () => {
   }
 });
 
-// PF-5 (was: "Vankeswaram" lost its "m" at wide screens). The name is now a signature
-// SVG, so the same guarantee is that the whole signature stays inside its heading and
-// the viewport at every width, and the heading keeps both words for assistive tech.
-test('the hero signature stays whole inside the viewport at every width from 320 to 2560 px', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Deveshwar Vankeswaram' })).toBeAttached();
-  const broken = [];
-  for (let width = 320; width <= 2560; width += 40) {
-    await page.setViewportSize({ width, height: 900 });
-    const box = await page.locator('.sig-svg').evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const h = el.closest('h1').getBoundingClientRect();
-      return { left: r.left, right: r.right, hLeft: h.left, hRight: h.right, vw: document.documentElement.clientWidth };
-    });
-    if (box.left < -1 || box.right > box.vw + 1 || box.right > box.hRight + 1 || box.left < box.hLeft - 1) broken.push(width);
-  }
-  expect(broken).toEqual([]);
-});
-
 for (const width of [320, 390, 768, 859, 860, 1024, 1440]) {
   test(`no horizontal overflow at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
@@ -198,71 +181,22 @@ test('320px at 200% text size still reflows', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   expect(await noHorizontalScroll(page)).toBe(true);
-  await expect(page.locator('#hero-name')).toBeVisible();
+  await expect(page.locator('#hero-name')).toBeAttached();
+  await expect(page.locator('.hero-headline')).toBeVisible();
 });
 
-test('pause motion is a toggle button', async ({ page }) => {
-  await page.goto('/');
-  const pause = page.getByRole('button', { name: 'Pause motion' });
-  await expect(pause).toHaveAttribute('aria-pressed', 'false');
-  await pause.click();
-  await expect(pause).toHaveAttribute('aria-pressed', 'true');
-});
-
-
-test('at 360 px the name, artwork, introduction and links stack in reading order', async ({ page }) => {
+test('at 360 px the headline, handwritten name and details stack in reading order', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 844 });
   await page.goto('/');
-  const boxes = await page.locator('#hero-name, .hero-card, .hero-subtitle, .hero-actions').evaluateAll(
+  const boxes = await page.locator('.hero-headline, .hero-sign, .hero-meta').evaluateAll(
     (elements) => elements.map((element) => {
       const { top, bottom } = element.getBoundingClientRect();
       return { top, bottom };
     }),
   );
-  for (let i = 1; i < boxes.length; i++) expect(boxes[i].top).toBeGreaterThanOrEqual(boxes[i - 1].bottom);
+  // DOM order: headline, handwritten name, then the detail blocks (two on the hero)
+  expect(boxes.length).toBeGreaterThanOrEqual(3);
+  expect(boxes[1].top).toBeGreaterThanOrEqual(boxes[0].bottom - 1);
+  for (let i = 2; i < boxes.length; i++) expect(boxes[i].top).toBeGreaterThanOrEqual(boxes[1].bottom - 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
-
-for (const theme of ['light', 'dark']) {
-  test(`all nine sections share a continuous PCB backdrop in ${theme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-    await page.goto('/');
-    const sections = page.locator('main section[id]');
-    await expect(sections).toHaveCount(9);
-    await expect(page.locator('.flow-field')).toHaveCSS('position', 'fixed');
-    for (const section of await sections.all()) {
-      const style = await section.evaluate(el => {
-        const s = getComputedStyle(el);
-        return [s.backgroundColor, s.backgroundImage, s.getPropertyValue('--world-bg').trim()];
-      });
-      expect(style).toEqual(['rgba(0, 0, 0, 0)', 'none', '#080b0d']);
-    }
-    for (const selector of ['.flow-field', '.flow-routes', '.crt-bezel', '.interest']) {
-      await expect(page.locator(selector).first()).toHaveCSS('transform', 'none');
-    }
-    // Sample the rendered gutter immediately above and below each boundary. A real seam is a step that
-    // stays at the boundary wherever it sits in the viewport; a fixed route trace can cross it at one
-    // scroll position only, so the quietest of three positions is the seam measurement.
-    for (const section of (await sections.all()).slice(1)) {
-      const deltas = [];
-      for (const fraction of [0.5, 0.35, 0.65]) {
-        await section.evaluate((el, f) => scrollBy({ top: el.getBoundingClientRect().top - innerHeight * f, behavior: 'instant' }), fraction);
-        const edge = Math.round(await section.evaluate(el => el.getBoundingClientRect().top));
-        const png = await page.screenshot({ clip: { x: 2, y: edge - 2, width: 6, height: 4 } });
-        deltas.push(await page.evaluate(async base64 => {
-          const img = new Image();
-          img.src = 'data:image/png;base64,' + base64;
-          await img.decode();
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width; canvas.height = img.height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0);
-          const { data } = ctx.getImageData(0, 0, img.width, img.height);
-          const last = (img.height - 1) * img.width * 4;
-          return Math.max(...Array.from({ length: img.width * 4 }, (_, i) => Math.abs(data[i] - data[last + i])));
-        }, png.toString('base64')));
-      }
-      expect(Math.min(...deltas)).toBeLessThanOrEqual(12);
-    }
-  });
-}

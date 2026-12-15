@@ -2,7 +2,7 @@
   "name": "deveshwar-portfolio",
   "private": true,
   "version": "1.0.0",
-  "description": "A static portfolio (Computer Engineering · Computer Science · Finance) generated from data/resume.json.",
+  "description": "A static portfolio (Computer Engineering \u00b7 Computer Science \u00b7 Finance) generated from data/resume.json.",
   "type": "module",
   "scripts": {
     "generate": "node scripts/generate.mjs",
@@ -13,7 +13,6 @@
     "test": "node --test \"tests/unit/*.test.mjs\"",
     "test:e2e": "playwright test",
     "test:all": "npm run validate && npm run check:drift && npm test && npm run test:e2e",
-    "art": "node scripts/build-art.mjs",
     "build": "node scripts/build-site.mjs"
   },
   "devDependencies": {

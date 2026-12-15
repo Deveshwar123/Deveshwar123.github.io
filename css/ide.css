@@ -1,0 +1,359 @@
+/* Native macOS-inspired IDE Window for Skills */
+
+.ide-window {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  background-color: #1e1f22;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+  color: #bcbec4;
+}
+
+/* Window Chrome */
+.ide-chrome {
+  height: 38px;
+  background-color: #2b2d30;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  user-select: none;
+}
+
+.ide-traffic {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 60px;
+}
+
+.ide-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.ide-dot--close {
+  background-color: #ff5f56;
+  border: 1px solid #e0443e;
+}
+
+.ide-dot--min {
+  background-color: #ffbd2e;
+  border: 1px solid #dea123;
+}
+
+.ide-dot--max {
+  background-color: #27c93f;
+  border: 1px solid #1aab29;
+}
+
+.ide-chrome-title {
+  font-size: 0.8125rem;
+  color: #9da5b4;
+  letter-spacing: 0.03em;
+  text-align: center;
+  flex: 1;
+}
+
+.ide-chrome-spacer {
+  width: 60px;
+}
+
+/* IDE Body: Sidebar + Main Area */
+.ide-body {
+  display: flex;
+  flex: 1;
+  min-height: 420px;
+}
+
+/* Left Navigator (File Tree) */
+.ide-nav {
+  width: 220px;
+  background-color: #2b2d30;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.ide-nav-header {
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  color: #a8adb5;
+  text-transform: uppercase;
+  font-weight: 600;
+  padding: 0 8px 10px;
+}
+
+.ide-folder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  color: #d1d5db;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.ide-folder-chevron {
+  font-size: 0.6875rem;
+  color: #9da5b4;
+}
+
+.ide-tree-files {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0 0 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ide-tree-file {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: #9da5b4;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  padding: 5px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ide-tree-file:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+  color: #f0f0ee;
+}
+
+.ide-tree-file.is-active,
+.ide-tree-file[aria-current="true"] {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.ide-tree-file:focus-visible {
+  outline: 2px solid #3574f0;
+  outline-offset: -2px;
+}
+
+.ide-badge {
+  font-size: 0.625rem;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+
+.ide-badge--py {
+  background-color: #3572a5;
+  color: #ffffff;
+}
+
+.ide-badge--json {
+  background-color: #cb8e36;
+  color: #ffffff;
+}
+
+.ide-badge--md {
+  background-color: #4f5b66;
+  color: #ffffff;
+}
+
+/* Editor Main Area */
+.ide-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: #1e1f22;
+}
+
+/* Tab Bar */
+.ide-tabbar {
+  display: flex;
+  background-color: #26282b;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  overflow-x: auto;
+  user-select: none;
+}
+
+.ide-tab {
+  border: none;
+  background-color: transparent;
+  color: #8b929e;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  padding: 8px 18px;
+  cursor: pointer;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 2px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  transition: color 0.15s ease, background-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.ide-tab:hover {
+  color: #d1d5db;
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.ide-tab.is-active,
+.ide-tab[aria-selected="true"] {
+  background-color: #1e1f22;
+  color: #ffffff;
+  border-top-color: #3574f0;
+}
+
+.ide-tab:focus-visible {
+  outline: 2px solid #3574f0;
+  outline-offset: -2px;
+}
+
+/* Editor Panels & Code Lines */
+.ide-editor {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+  max-height: 480px;
+}
+
+.ide-panel {
+  padding: 12px 0 20px;
+  outline: none;
+}
+
+.ide-panel[hidden] {
+  display: none !important;
+}
+
+.ide-lines {
+  list-style: none;
+  counter-reset: ide-line 0;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.ide-lines > li {
+  counter-increment: ide-line;
+  display: flex;
+  white-space: pre;
+  padding-right: 20px;
+}
+
+.ide-lines > li:hover {
+  background-color: rgba(255, 255, 255, 0.025);
+}
+
+.ide-lines > li::before {
+  content: counter(ide-line);
+  display: inline-block;
+  width: 3.5rem;
+  padding-right: 1.25rem;
+  margin-right: 0.75rem;
+  text-align: right;
+  color: #5a5d63;
+  user-select: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+
+/* Syntax Highlighting */
+.tok-kw {
+  color: #cf8e6d;
+  font-weight: 600;
+}
+
+.tok-str {
+  color: #6aab73;
+}
+
+.tok-com {
+  color: #a8adb5;
+  font-style: italic;
+}
+
+.tok-key {
+  color: #56a8f5;
+}
+
+.tok-num {
+  color: #2aacb8;
+}
+
+/* Status Bar */
+.ide-statusbar {
+  height: 28px;
+  background-color: #26282b;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  font-size: 0.75rem;
+  color: #8b929e;
+  user-select: none;
+  gap: 8px;
+}
+
+.ide-status-sep {
+  opacity: 0.5;
+}
+
+/* Responsive: Collapse Navigator Under 768px */
+@media (max-width: 768px) {
+  .ide-nav {
+    display: none;
+  }
+
+  .ide-lines > li::before {
+    width: 2.5rem;
+    padding-right: 0.75rem;
+    margin-right: 0.5rem;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .ide-tab,
+  .ide-tree-file {
+    transition: none !important;
+  }
+}
+
+/* ---- Full-bleed editor: no paper-to-night gradient, no floating window ---- */
+section.skills {
+  background: #0a0a0a;
+  color: #f2f2f2;
+  padding-inline: 0;
+}
+section.skills .skills-title,
+section.skills .section-title { color: #f2f2f2; }
+section.skills .ide-window {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  min-height: min(78vh, 760px);
+}

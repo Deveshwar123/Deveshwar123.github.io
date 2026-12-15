@@ -1,0 +1,147 @@
+/* Skills: paper-to-night tall gradient, centered small-caps heading, black pill rows */
+
+.skills {
+  position: relative;
+  padding: clamp(5rem, 9vw, 9rem) clamp(1.5rem, 5vw, 4rem) clamp(8rem, 14vw, 14rem);
+  background: linear-gradient(180deg, #f6f5f1 0%, #f6f5f1 55%, #18181a 88%, #080808 100%);
+  color: #121212;
+  box-sizing: border-box;
+}
+
+.skills .skills-title {
+  text-align: center;
+  font-family: var(--font-display, sans-serif);
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-variant: all-small-caps;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+  margin: 0 auto 3rem;
+  color: #121212;
+}
+
+.skill-rows {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.skill-row {
+  margin: 0;
+  padding: 0;
+}
+
+.skill-detail {
+  background: #0d0d0d;
+  color: #e6e6e4;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  transition: border-radius 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              padding 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              background 0.2s ease,
+              border-color 0.2s ease;
+  overflow: hidden;
+}
+
+.skill-detail:hover,
+.skill-detail:focus-within {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.skill-summary {
+  height: 64px;
+  box-sizing: border-box;
+  padding: 0 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+  color: #f0f0ee;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+
+.skill-summary::-webkit-details-marker {
+  display: none;
+}
+.skill-summary::marker {
+  display: none;
+}
+
+.skill-group-name {
+  font-weight: 600;
+}
+
+.skill-group-count {
+  color: rgba(240, 240, 238, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Open state: radius 28px, padding grows */
+.skill-detail[open] {
+  border-radius: 28px;
+  padding-bottom: 1.5rem;
+  background: #111111;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.skill-pills {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 2rem 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.625rem;
+}
+
+.skill-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  background: rgba(255, 255, 255, 0.03);
+  color: #f0f0ee;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.4;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.skill-pill:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.skill-name {
+  font-weight: 500;
+}
+
+.skill-links {
+  color: rgba(240, 240, 238, 0.55);
+  font-size: 11px;
+}
+
+.skill-links a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: rgba(255, 255, 255, 0.3);
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.skill-links a:hover,
+.skill-links a:focus-visible {
+  color: #ffffff;
+  text-decoration-color: #ffffff;
+}

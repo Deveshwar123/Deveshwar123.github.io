@@ -1,0 +1,347 @@
+/* Works ring: More on GitHub 3D hexagonal ring and unfolded vertical stack */
+
+:root {
+  --ring-r-base: 26vw;
+  --ring-card-w: 22vw;
+}
+
+#more-on-github {
+  position: relative;
+  background: var(--paper, #f6f5f1);
+  color: #121212;
+  box-sizing: border-box;
+}
+
+/* Default / non-JS / plain list fallback (≤768px or reduced motion) */
+#more-on-github:not(.has-ring) {
+  padding: clamp(3rem, 6vw, 6rem) clamp(1rem, 4vw, 2.5rem);
+}
+
+#more-on-github:not(.has-ring) .ring-pin,
+#more-on-github:not(.has-ring) .ring-stage {
+  position: static;
+  height: auto;
+  width: 100%;
+}
+
+#more-on-github:not(.has-ring) .ring-centre {
+  font-family: var(--font-display, sans-serif);
+  font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  margin: 0 0 2.5rem;
+  color: #111;
+}
+
+#more-on-github:not(.has-ring) .ring {
+  list-style: none;
+  padding: 0;
+  margin: 0 auto;
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+#more-on-github:not(.has-ring) .ring-card {
+  position: static;
+  width: 100%;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+#more-on-github:not(.has-ring) .ring-index,
+#more-on-github:not(.has-ring) .ring-hint {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Pinned 3D Ring mode (.has-ring on desktop)
+   --------------------------------------------------------------------------- */
+#more-on-github.has-ring {
+  height: 350vh;
+  --ring-r: calc(var(--ring-r-base) * (1 - var(--ring-unfold, 0)));
+  --ring-tilt: calc(18deg * (1 - var(--ring-unfold, 0)));
+}
+
+.has-ring .ring-pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1200px;
+}
+
+.has-ring .ring-stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.has-ring .ring-stage:active {
+  cursor: grabbing;
+}
+
+.has-ring .ring-centre {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  font-family: var(--font-display, sans-serif);
+  font-size: clamp(1.4rem, 2.8vw, 2.4rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #161616;
+  text-align: center;
+  pointer-events: none;
+  z-index: 1;
+  opacity: calc(1 - var(--ring-unfold, 0) * 1.6);
+  transition: opacity 0.15s ease;
+}
+
+.has-ring .ring {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+/* Cards on the ring and vertical stack interpolation */
+.has-ring .ring-card {
+  position: absolute;
+  width: var(--ring-card-w);
+  min-width: 250px;
+  max-width: 360px;
+  left: calc(50% - (var(--ring-card-w) / 2));
+  top: calc(50% - 150px);
+  transform-style: preserve-3d;
+  transform:
+    rotate(calc(var(--i) * 360deg / var(--n) + var(--ring-rot, 0deg)))
+    translate(var(--ring-r))
+    rotate(calc(-1 * (var(--i) * 360deg / var(--n) + var(--ring-rot, 0deg))))
+    translateY(calc(var(--stack-y, 0px) * var(--ring-unfold, 0)))
+    rotateY(var(--ring-tilt))
+    scale(calc(1 - 0.4 * var(--ring-unfold, 0)));
+  opacity: calc(1 - 0.65 * var(--ring-unfold, 0));
+  transition: opacity 0.2s ease;
+}
+
+#more-on-github.is-pinned .ring-card {
+  will-change: transform, opacity;
+}
+
+.has-ring .ring-card.is-current {
+  opacity: 1;
+  z-index: 10;
+  transform:
+    rotate(calc(var(--i) * 360deg / var(--n) + var(--ring-rot, 0deg)))
+    translate(var(--ring-r))
+    rotate(calc(-1 * (var(--i) * 360deg / var(--n) + var(--ring-rot, 0deg))))
+    translateY(calc(var(--stack-y, 0px) * var(--ring-unfold, 0)))
+    rotateY(var(--ring-tilt))
+    scale(calc(1 + 0.6 * var(--ring-unfold, 0)));
+}
+
+/* Card internal styling */
+.ring-card .repo {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07);
+  display: flex;
+  flex-direction: column;
+}
+
+.ring-card .repo-stage {
+  width: 100%;
+  background: #f1efea;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.ring-card .repo-stage svg,
+.ring-card .repo-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ring-card .repo-body {
+  padding: 1.1rem 1.25rem;
+}
+
+.ring-card .repo-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #111;
+}
+
+.ring-card .repo-summary {
+  margin-top: 0.6rem;
+  font-size: 0.825rem;
+  line-height: 1.45;
+  color: #262626;
+}
+
+.ring-card .repo-points {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.775rem;
+  line-height: 1.4;
+  color: #444;
+}
+
+.ring-card .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0 0;
+  font-size: 0.72rem;
+}
+
+.ring-card .chips li {
+  background: #ebebeb;
+  border-radius: 999px;
+  padding: 0.2rem 0.5rem;
+  color: #1a1a1a;
+}
+
+.repo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.repo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: #18181b;
+  color: #ffffff;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.repo-link:hover {
+  background: #3f3f46;
+  color: #ffffff;
+}
+
+.repo-link .glyph {
+  width: 12px;
+  height: 12px;
+}
+
+/* Card details visibility: visible only on current card in phase 2, always visible in no-JS */
+.has-ring .ring-card .repo-summary,
+.has-ring .ring-card .repo-points,
+.has-ring .ring-card .chips,
+.has-ring .ring-card .project-actions,
+.has-ring .ring-card .repo-actions {
+  display: none;
+}
+
+.has-ring[data-unfolded="true"] .ring-card.is-current .repo-summary {
+  display: block;
+}
+
+.has-ring[data-unfolded="true"] .ring-card.is-current .repo-points {
+  display: block;
+}
+
+.has-ring[data-unfolded="true"] .ring-card.is-current .chips {
+  display: flex;
+}
+
+.has-ring[data-unfolded="true"] .ring-card.is-current .project-actions,
+.has-ring[data-unfolded="true"] .ring-card.is-current .repo-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.has-ring[data-unfolded="true"] .ring-card.is-current .repo-title {
+  font-size: clamp(1.15rem, 1.8vw, 1.5rem);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 800;
+}
+
+/* Mono index list top-right */
+.ring-index {
+  position: absolute;
+  top: clamp(1.5rem, 4vh, 3rem);
+  right: clamp(1.5rem, 4vw, 3rem);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  pointer-events: auto;
+}
+
+.ring-index li a {
+  color: rgba(0, 0, 0, 0.62);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.ring-index li[aria-current="true"] a,
+.ring-index li.is-current a {
+  color: #000000;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Decorative scroll/drag hint at bottom */
+.ring-hint {
+  position: absolute;
+  bottom: clamp(1.5rem, 3vh, 2.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.62);
+  pointer-events: none;
+  z-index: 20;
+  opacity: calc(1 - var(--ring-unfold, 0) * 2);
+  transition: opacity 0.15s ease;
+}
+
+/* ring cards are light: field tags need dark ink (the old dark-world accent was chalk) */
+.ring-card .field-tags li { color: #3f3f46; border-color: #a1a1aa; }

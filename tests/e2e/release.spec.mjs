@@ -49,14 +49,6 @@ test.describe('static tier', () => {
   });
 });
 
-// Smooth scrolling keeps moving after Playwright's own scroll, so jump to the footer controls first.
-async function showMotion(page) {
-  // the opening loader covers the page until it finishes
-  await page.waitForFunction(() => !document.querySelector('.loader.is-active'), null, { timeout: 5000 }).catch(() => {});
-  await page.evaluate(() => { const el = document.querySelector('[data-motion-control]'); if (el) (window.__lenis?.scrollTo(el, { immediate: true, force: true }) ?? el.scrollIntoView()); });
-  await page.waitForTimeout(400);
-}
-
 test('no Content Security Policy violations while the page is exercised', async ({ page }) => {
   await page.addInitScript(() => {
     window.__csp = [];
@@ -76,10 +68,6 @@ test('no Content Security Policy violations while the page is exercised', async 
   }
   const summary = page.locator('.skill-summary').first();
   if (await summary.isVisible()) await summary.click();
-  await showMotion(page);
-  await page.getByRole('radio', { name: 'Reduced' }).check({ force: true });
-  await showMotion(page);
-  await page.getByRole('radio', { name: 'System' }).check({ force: true });
   expect(await page.evaluate(() => window.__csp)).toEqual([]);
   expect(errors).toEqual([]);
 });

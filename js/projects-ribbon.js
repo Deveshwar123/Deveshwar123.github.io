@@ -14,6 +14,7 @@ export function initProjects({ reduced = false } = {}) {
   section.style.setProperty('--pr-count', String(N));
 
   const stage = section.querySelector('.pr-stage');
+  const track = section.querySelector('.pr-scroll') || section;
   const details = Array.from(section.querySelectorAll('.pr-detail'));
   const openButtons = Array.from(section.querySelectorAll('.pr-open'));
 
@@ -108,10 +109,12 @@ export function initProjects({ reduced = false } = {}) {
       section.classList.remove('is-pinned');
       return;
     }
+    // progress runs over the strip's own scroll track, not the whole section (which also
+    // holds "More on GitHub"), so the strip is pinned for exactly its run
     const scrollY = window.__lenis?.scroll ?? window.scrollY;
-    const rect = section.getBoundingClientRect();
+    const rect = track.getBoundingClientRect();
     sectionTop = rect.top + scrollY;
-    sectionHeight = section.offsetHeight;
+    sectionHeight = track.offsetHeight;
   });
 
   const unsubFrame = onFrame((scrollY, vh) => {

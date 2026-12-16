@@ -16,7 +16,7 @@ test('clicking plain text mid-page does not throw the page to the top', async ({
   expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThanOrEqual(2);
 });
 
-test('keyboard focus still clears the fixed header', async ({ page }) => {
+test('keyboard focus still clears the fixed header', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 1350, height: 877 });
   await page.goto('/');
   await page.waitForFunction(() => !!window.__lenis, null, { timeout: 8000 });
@@ -26,8 +26,10 @@ test('keyboard focus still clears the fixed header', async ({ page }) => {
   await page.evaluate(() => { const a = document.querySelector('#contact .contact-actions a'); window.__lenis.scrollTo(scrollY + a.getBoundingClientRect().top - 20, { immediate: true, force: true }); });
   await page.waitForTimeout(300);
   await page.evaluate(() => { const a = document.querySelector('#contact .contact-actions a'); const prev = a.closest('section').querySelector('h2'); prev.setAttribute('tabindex', '-1'); prev.focus(); });
-  await page.keyboard.press('Tab');
+  // Safari keeps links out of the Tab order; its keyboard users press Option+Tab
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
   await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.activeElement === document.querySelector('#contact .contact-actions a'))).toBe(true);
   const top = await page.evaluate(() => document.activeElement.getBoundingClientRect().top);
   const header = await page.evaluate(() => document.querySelector('.site-header').getBoundingClientRect().bottom);
   expect(top).toBeGreaterThanOrEqual(header);

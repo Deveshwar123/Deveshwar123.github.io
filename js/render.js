@@ -153,7 +153,8 @@ export function renderHero(d) {
     <section class="hero" id="top" data-ground="light" aria-labelledby="hero-name">
       <h1 id="hero-name" class="visually-hidden">${person.name}</h1>
       <div class="hero-stage">
-      <p class="hero-headline" aria-hidden="false">${H.headline.map((line, i) => html`<span class="hero-line hero-line--${i + 1}">${line}</span>`)}</p>
+      <p class="visually-hidden">${H.headline.join(' ')}</p>
+      <p class="hero-headline" aria-hidden="true">${H.headline.map((line, i) => html`<span class="hero-line hero-line--${i + 1}">${line}</span>`)}</p>
       <div class="hero-sign">${raw(d.signature)}<p class="hero-name-cycle" aria-hidden="true">${person.name.split(' ').map((w) => html`<span>${w}</span>`)}</p></div>
       <div class="hero-meta hero-meta--left">
         <p class="hero-role">${H.roleLine}</p>
@@ -323,6 +324,7 @@ export function renderProjects(d, art) {
         <p class="pr-kicker" aria-hidden="true" data-text="${kickerText}"></p>
         <h2 class="section-title visually-hidden" id="projects-title">${S.projects.title}</h2>
       </header>
+      <div class="pr-scroll">
       <div class="pr-pin">
         <div class="pr-stage">
           <ol class="pr-ribbon">
@@ -339,6 +341,7 @@ ${d.resume.projects.map((p, i) => html`            <li class="pr-panel" data-ind
               </button>
             </li>\n`)}          </ol>
         </div>
+      </div>
       </div>
       <div class="pr-details">
 ${d.resume.projects.map((p) => html`        <div class="pr-detail" id="project-${p.id}-details">
@@ -562,7 +565,7 @@ ${d.resume.interests.map((i) => html`        <li class="interest interest--${i.i
           ${P[i.id] ? html`<div class="interest-photo interest-frame">${photo(i.id, P[i.id], { sizes: '(min-width: 860px) 600px, 90vw', cls: 'interest-img' })}</div>` : ''}
           <div class="interest-meta">
             <span class="interest-text">${glyph(i.glyph, 'glyph interest-glyph')}<span class="interest-label">${i.label}</span></span>
-            ${P[i.id] ? html`<span class="interest-credit"><a href="${safeUrl(P[i.id].source)}" target="_blank" rel="noopener noreferrer">${P[i.id].author}</a></span>` : ''}
+            ${P[i.id] ? html`<span class="interest-credit">Photo: <a href="${safeUrl(P[i.id].source)}" target="_blank" rel="noopener noreferrer">${P[i.id].author}</a>, <a href="${safeUrl(P[i.id].licenseUrl)}" target="_blank" rel="noopener noreferrer">${P[i.id].license}</a> (${d.config.labels.footer.creditsChanges})</span>` : ''}
           </div>
         </li>\n`)}      </ul>
     </section>`;

@@ -400,3 +400,15 @@ article.project .meta time,
 article.project figcaption { color: #b4b4b4; }
 article.project { --copper: #b4b4b4; --muted: #a3a3a3; }
 article.project .pipeline-label { color: #b4b4b4; }
+
+/* ===== The strip gets its own scroll track =====
+   The section also holds "More on GitHub". With the section's height set to the strip's run,
+   the ring (next in the flow) slid up over the pinned strip halfway through. Now the pin lives
+   in .pr-scroll, exactly as tall as the run, and the section grows to fit what follows.
+   Section padding is dropped so the strip pins the moment it arrives. */
+@media (min-width: 769px) and (prefers-reduced-motion: no-preference) {
+  .projects[data-js="true"] { height: auto; padding-top: 0; }
+  .projects[data-js="true"] .pr-scroll { position: relative; height: calc((var(--pr-count, 5) - 1) * 60vh + 100vh); }
+  .projects[data-js="true"] .pr-head { z-index: 3; }
+}
+html[data-motion='reduced'] .projects .pr-scroll { height: auto; }

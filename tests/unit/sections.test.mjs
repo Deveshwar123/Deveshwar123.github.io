@@ -52,11 +52,22 @@ test('role chips cite a bullet of the same role that names them, and show on tha
 });
 
 test('contact is plain: no scene, canvas, closing art or animated extras', () => {
-  const c = html.slice(html.indexOf('id="contact"'), html.indexOf('<footer class="site-footer"'));
+  const c = html.slice(html.indexOf('id="contact"'), html.indexOf('</main>'));
   assert.ok(c.includes('class="contact-panel"'));
   assert.doesNotMatch(c, /<canvas|data-scene|class="scene|contact-art|closing-art|<svg class="art|<animate|<video/);
   assert.doesNotMatch(html, /closing-jali|Line art and 3D are original illustrations/);
   assert.doesNotMatch(html, /#glyph-arch"/);
+});
+
+test('there is no footer; each Beyond photo credits its author, licence and changes', () => {
+  assert.doesNotMatch(html, /<footer class="site-footer"|data-motion-control|class="footer-/);
+  for (const [id, p] of Object.entries(config.photos.items)) {
+    if (!resume.interests.some((i) => i.id === id)) continue;
+    const li = html.slice(html.indexOf(`interest--${id}`), html.indexOf('</li>', html.indexOf(`interest--${id}`)));
+    assert.ok(li.includes(p.author), `${id}: author`);
+    assert.ok(li.includes(`href="${p.licenseUrl}"`) && li.includes(p.license), `${id}: licence`);
+    assert.ok(li.includes(config.labels.footer.creditsChanges), `${id}: changes`);
+  }
 });
 
 test('the TideCast screenshot hides the leaderboard name, now and on recapture', () => {

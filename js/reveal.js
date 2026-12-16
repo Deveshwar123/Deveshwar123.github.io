@@ -5,7 +5,6 @@ const TARGETS = [
   '#beyond .section-head', '#beyond .interest',
   '#skills .skills-title', '#skills .ide-window',
   '#contact .contact-head', '#contact .contact-actions', '#contact .contact-details-mono',
-  '.site-footer .footer-primary',
 ].join(', ');
 
 export function initReveal({ reduced = false } = {}) {

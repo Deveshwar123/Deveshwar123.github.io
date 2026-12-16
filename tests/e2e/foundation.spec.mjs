@@ -23,14 +23,6 @@ test.describe('without JavaScript', () => {
   });
 });
 
-// Smooth scrolling keeps moving after Playwright's own scroll, so jump to the footer controls first.
-async function showMotion(page) {
-  // the opening loader covers the page until it finishes
-  await page.waitForFunction(() => !document.querySelector('.loader.is-active'), null, { timeout: 5000 }).catch(() => {});
-  await page.evaluate(() => { const el = document.querySelector('[data-motion-control]'); if (el) (window.__lenis?.scrollTo(el, { immediate: true, force: true }) ?? el.scrollIntoView()); });
-  await page.waitForTimeout(400);
-}
-
 test('every résumé link serves the PDF', async ({ page, request }) => {
   await page.goto('/');
   const hrefs = await page.locator('a[type="application/pdf"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
@@ -43,36 +35,30 @@ test('every résumé link serves the PDF', async ({ page, request }) => {
   expect((await res.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
-test('motion setting persists across reload and returns to System', async ({ page }) => {
+test('there is no footer, and an old saved "Reduced" choice no longer sticks', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('dv-motion', 'reduced'); } catch {} });
   await page.goto('/');
-  expect(await page.locator('html').getAttribute('data-motion')).toBeNull();
-  await showMotion(page);
-  await page.getByRole('radio', { name: 'Reduced' }).check({ force: true });
-  expect(await page.locator('html').getAttribute('data-motion')).toBe('reduced');
-
-  await page.reload();
-  expect(await page.locator('html').getAttribute('data-motion')).toBe('reduced');
-  await expect(page.getByRole('radio', { name: 'Reduced' })).toBeChecked();
-
-  await showMotion(page);
-
-  await page.getByRole('radio', { name: 'System' }).check({ force: true });
+  expect(await page.locator('footer.site-footer').count()).toBe(0);
+  expect(await page.locator('[data-motion-control]').count()).toBe(0);
   expect(await page.locator('html').getAttribute('data-motion')).toBeNull();
 });
 
-test('blocked storage does not break motion controls', async ({ page }) => {
+test.describe('device reduce-motion setting', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('is still followed without the footer switch', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.hero-sign')).toHaveAttribute('data-state', 'done');
+  });
+});
+
+test('blocked storage does not break the page', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
   });
   await page.goto('/');
-  await showMotion(page);
-  await page.getByRole('radio', { name: 'Reduced' }).check({ force: true });
-  expect(await page.locator('html').getAttribute('data-motion')).toBe('reduced');
-  await showMotion(page);
-  await page.getByRole('radio', { name: 'System' }).check({ force: true });
-  expect(await page.locator('html').getAttribute('data-motion')).toBeNull();
+  await page.waitForTimeout(800);
   expect(errors).toEqual([]);
 });
 

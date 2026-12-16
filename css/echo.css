@@ -400,7 +400,7 @@ html.js header.site-header .pause-toggle[hidden] {
   text-align: center;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(64px, 11.5vw, 200px);
+  font-size: calc(clamp(64px, 11.5vw, 200px) * var(--hl-fit, 1));
   letter-spacing: -.035em;
   line-height: .86;
   text-transform: uppercase;
@@ -410,13 +410,8 @@ html.js header.site-header .pause-toggle[hidden] {
   will-change: transform;
 }
 .hero-line { display: block; }
-.hero-line--2 {
-  background-image: linear-gradient(to bottom, var(--ink) 15%, rgba(17, 17, 17, 0) 95%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
+/* "PORTFOLIO" is solid ink: no fade at the bottom of the letters */
+.hero-line .nc { display: inline-block; text-align: center; }
 
 .hero-sign {
   position: absolute;
@@ -569,7 +564,7 @@ html.js header.site-header .pause-toggle[hidden] {
   .hero { min-height: 100svh; }
   .hero-headline {
     padding-top: 16svh;
-    font-size: clamp(40px, 15vw, 110px);
+    font-size: calc(clamp(40px, 15vw, 110px) * var(--hl-fit, 1));
     letter-spacing: -.03em;
   }
   picture.hero-portrait {
@@ -703,7 +698,6 @@ html[data-motion='reduced'] .hero-portrait { transform: translateX(-50%) !import
 /* Forced colours: keep the chrome visible */
 @media (forced-colors: active) {
   .nav-pill ul, .nav-icons, .site-header .menu-toggle, .hero-scroll { border-color: ButtonText; }
-  .hero-line--2 { -webkit-text-fill-color: CanvasText; color: CanvasText; background: none; }
   .loader { display: none; }
 }
 
@@ -783,17 +777,9 @@ html.js:not([data-motion='reduced']) [data-reveal].is-in {
 }
 
 /* ---- After signing, the name flips through a series of fonts and settles on a clean one ----
-   js/hero-name.js drives data-state (cycling → done) and data-font. Without JS, or with
+   js/hero-name.js drives data-state (signed → cycling → done) and loads the fonts itself
+   (js/name-fonts.js, built by scripts/build-name-fonts.py). Without JS, or with
    reduced motion, the clean name shows straight away and the signature is not drawn. */
-@font-face { font-family: 'Name Playfair'; src: url('../assets/fonts/name/playfair.woff2') format('woff2'); font-weight: 700; font-display: block; }
-@font-face { font-family: 'Name Fraktur'; src: url('../assets/fonts/name/fraktur.woff2') format('woff2'); font-display: block; }
-@font-face { font-family: 'Name Pixel'; src: url('../assets/fonts/name/pixel.woff2') format('woff2'); font-weight: 600; font-display: block; }
-@font-face { font-family: 'Name Unbounded'; src: url('../assets/fonts/name/unbounded.woff2') format('woff2'); font-weight: 800; font-display: block; }
-@font-face { font-family: 'Name Bebas'; src: url('../assets/fonts/name/bebas.woff2') format('woff2'); font-display: block; }
-@font-face { font-family: 'Name Monoton'; src: url('../assets/fonts/name/monoton.woff2') format('woff2'); font-display: block; }
-@font-face { font-family: 'Name Pacifico'; src: url('../assets/fonts/name/pacifico.woff2') format('woff2'); font-display: block; }
-@font-face { font-family: 'Name DM Serif'; src: url('../assets/fonts/name/dmserif.woff2') format('woff2'); font-style: italic; font-display: block; }
-@font-face { font-family: 'Name Grotesk'; src: url('../assets/fonts/name/grotesk.woff2') format('woff2'); font-weight: 300; font-display: block; }
 
 .hero-sign { container-type: inline-size; }
 .hero-name-cycle {
@@ -814,16 +800,6 @@ html.js:not([data-motion='reduced']) [data-reveal].is-in {
   text-align: center;
   pointer-events: none;
 }
-.hero-name-cycle[data-font='playfair'] { font-family: 'Name Playfair', serif; font-weight: 700; letter-spacing: 0; }
-.hero-name-cycle[data-font='fraktur'] { font-family: 'Name Fraktur', serif; font-weight: 400; letter-spacing: 0; }
-.hero-name-cycle[data-font='pixel'] { font-family: 'Name Pixel', monospace; font-weight: 600; letter-spacing: 0; }
-.hero-name-cycle[data-font='mono'] { font-family: var(--font-mono); font-weight: 500; letter-spacing: -0.03em; }
-.hero-name-cycle[data-font='unbounded'] { font-family: 'Name Unbounded', sans-serif; font-weight: 800; letter-spacing: -0.02em; }
-.hero-name-cycle[data-font='bebas'] { font-family: 'Name Bebas', sans-serif; font-weight: 400; letter-spacing: 0.02em; }
-.hero-name-cycle[data-font='monoton'] { font-family: 'Name Monoton', sans-serif; font-weight: 400; letter-spacing: 0; }
-.hero-name-cycle[data-font='pacifico'] { font-family: 'Name Pacifico', cursive; font-weight: 400; letter-spacing: 0; }
-.hero-name-cycle[data-font='dmserif'] { font-family: 'Name DM Serif', serif; font-style: italic; font-weight: 400; letter-spacing: 0; }
-.hero-name-cycle[data-font='grotesk'] { font-family: 'Name Grotesk', sans-serif; font-weight: 300; letter-spacing: -0.02em; }
 
 /* states: no JS = clean name only; with JS the name waits until the signature is done */
 .hero-sign .sig-svg { transition: opacity .22s ease; }
@@ -831,8 +807,10 @@ html:not(.js) .hero-sign .sig-svg { opacity: 0; }
 html.js .hero-name-cycle { opacity: 0; }
 .hero-sign[data-state='signed'] .sig-svg,
 .hero-sign[data-state='cycling'] .sig-svg,
+.hero-sign[data-state='decoding'] .sig-svg,
 .hero-sign[data-state='done'] .sig-svg { opacity: 0; }
 .hero-sign[data-state='cycling'] .hero-name-cycle,
+.hero-sign[data-state='decoding'] .hero-name-cycle,
 .hero-sign[data-state='done'] .hero-name-cycle { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   html.js .hero-sign .sig-svg { opacity: 0; }
@@ -840,3 +818,5 @@ html.js .hero-name-cycle { opacity: 0; }
 }
 html[data-motion='reduced'] .hero-sign .sig-svg { opacity: 0; }
 html[data-motion='reduced'] .hero-name-cycle { opacity: 1; }
+/* letter cells while the name runs through the alphabet (fixed to the final letter's width) */
+.hero-name-cycle .nc { display: inline-block; text-align: center; }

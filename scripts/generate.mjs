@@ -50,7 +50,7 @@ const THEME_KEY = config.theme.storageKey;
 const MOTION_KEY = config.theme.motionStorageKey;
 // Runs before first paint: applies the saved theme/motion choice and tolerates
 // blocked storage. Its hash is allowed by the Content Security Policy below.
-const themeInit = `(function(){var d=document.documentElement,t='system',m='system';d.classList.remove('no-js');d.classList.add('js','nav-collapsible');setTimeout(function(){if(!d.classList.contains('is-enhanced'))d.classList.remove('nav-collapsible')},4000);try{t=localStorage.getItem('${THEME_KEY}')||t;m=localStorage.getItem('${MOTION_KEY}')||m}catch(e){}if(t==='light'||t==='dark')d.setAttribute('data-theme',t);if(m==='reduced')d.setAttribute('data-motion','reduced')})();`;
+const themeInit = `(function(){var d=document.documentElement,t='system';d.classList.remove('no-js');d.classList.add('js','nav-collapsible');setTimeout(function(){if(!d.classList.contains('is-enhanced'))d.classList.remove('nav-collapsible')},4000);try{t=localStorage.getItem('${THEME_KEY}')||t;localStorage.removeItem('${MOTION_KEY}')}catch(e){}if(t==='light'||t==='dark')d.setAttribute('data-theme',t);})();`;
 const importMap = JSON.stringify({
   imports: {
     lenis: './vendor/lenis/lenis.min.mjs',
@@ -142,7 +142,6 @@ ${R.renderLeadership(d)}
 ${R.renderBeyond(d)}
 ${R.renderContact(d, art)}
   </main>
-${R.renderFooter(d)}
 </body>
 </html>
 `;

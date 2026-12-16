@@ -65,7 +65,8 @@ test('after signing, the name flips very fast through many fonts, slows down, an
     document.addEventListener('DOMContentLoaded', () => {
       const el = document.querySelector('.hero-name-cycle');
       if (!el) return;
-      new MutationObserver(() => window.__fontLog.push([performance.now(), getComputedStyle(el).fontFamily])).observe(el, { attributes: true, attributeFilter: ['style'] });
+      // the flipping is drawn on an SVG layer over the name
+      new MutationObserver(() => window.__fontLog.push([performance.now(), getComputedStyle(el.querySelector('.flip-layer text') || el).fontFamily])).observe(el, { attributes: true, attributeFilter: ['style'], subtree: true, childList: true });
     });
   });
   await page.goto('/');
@@ -126,7 +127,8 @@ test('after the fonts, each letter runs through the alphabet and lands on the ri
     document.addEventListener('DOMContentLoaded', () => {
       const el = document.querySelector('.hero-name-cycle');
       if (!el) return;
-      new MutationObserver(() => window.__textLog.push([performance.now(), [...el.children].map((w) => w.textContent).join(' ')]))
+      const shown = () => { const t = [...el.querySelectorAll('.flip-layer text')]; return (t.length ? t : [...el.children]).map((w) => w.textContent).join(' '); };
+      new MutationObserver(() => window.__textLog.push([performance.now(), shown()]))
         .observe(el, { childList: true, characterData: true, subtree: true });
     });
   });
@@ -163,9 +165,13 @@ test.describe('headline animation', () => {
           .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
         const name = document.querySelector('.hero-name-cycle');
         const head = document.querySelector('.hero-headline');
-        new MutationObserver(() => window.__log.name.push([performance.now(), getComputedStyle(name).fontFamily])).observe(name, { attributes: true, attributeFilter: ['style'] });
-        new MutationObserver(() => window.__log.head.push([performance.now(), getComputedStyle(head).fontFamily])).observe(head, { attributes: true, attributeFilter: ['style'] });
-        new MutationObserver(() => window.__log.headText.push([...head.querySelectorAll('.hero-line')].map((l) => l.textContent).join(' '))).observe(head, { childList: true, subtree: true, characterData: true });
+        const fam = (el) => getComputedStyle(el.querySelector('.flip-layer text') || el).fontFamily;
+        const opts = { attributes: true, attributeFilter: ['style'], subtree: true, childList: true };
+        new MutationObserver(() => window.__log.name.push([performance.now(), fam(name)])).observe(name, opts);
+        new MutationObserver(() => window.__log.head.push([performance.now(), fam(head)])).observe(head, opts);
+        // letters only (the layer draws each letter on its own; spaces are just gaps)
+        new MutationObserver(() => { const t = [...head.querySelectorAll('.flip-layer text')]; if (t.length) window.__log.headText.push(t.map((l) => l.textContent).join('')); })
+          .observe(head, { childList: true, subtree: true, characterData: true });
       });
     });
     await page.goto('/');
@@ -185,13 +191,15 @@ test.describe('headline animation', () => {
     expect(tail.map((e) => e[1])).toEqual(name.map((e) => e[1]));
     tail.forEach((e, i) => { if (i) expect(Math.abs(e[0] - name[i][0])).toBeLessThan(40); });
     // the letters ran through the alphabet (an intermediate text was seen) and landed right
-    expect(log.headText.some((t) => t !== 'EXPLORE MY PORTFOLIO' && /^[A-Z ]+$/.test(t))).toBe(true);
+    expect(log.headText.some((t) => t.length === 'EXPLOREMYPORTFOLIO'.length && t !== 'EXPLOREMYPORTFOLIO' && /^[A-Z]+$/.test(t))).toBe(true);
     const end = await page.evaluate(() => {
       const h = document.querySelector('.hero-headline');
       const l2 = getComputedStyle(document.querySelector('.hero-line--2'));
       return { text: [...h.querySelectorAll('.hero-line')].map((l) => l.textContent).join(' '), font: getComputedStyle(h).fontFamily, fill: l2.webkitTextFillColor, bg: l2.backgroundImage, right: h.getBoundingClientRect().right, vw: innerWidth };
     });
     expect(end.text).toBe('EXPLORE MY PORTFOLIO');
+    expect(await page.locator('.flip-layer').count()).toBe(0);
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.hero-line--1')).visibility)).toBe('visible');
     expect(end.font).toMatch(/Outfit/);
     expect(end.bg).toBe('none');                       // no fade over "PORTFOLIO"
     expect(end.fill).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
@@ -205,13 +213,11 @@ test.describe('headline animation', () => {
         document.addEventListener('DOMContentLoaded', () => {
           const head = document.querySelector('.hero-headline');
           new MutationObserver(() => {
-            const r = document.createRange();
-            for (const l of head.querySelectorAll('.hero-line')) {
-              r.selectNodeContents(l);
-              const b = r.getBoundingClientRect();
+            for (const l of head.querySelectorAll('.flip-layer text')) {
+              const b = l.getBoundingClientRect();
               if (b.left < -2 || b.right > innerWidth + 2) window.__over++;
             }
-          }).observe(head, { attributes: true, attributeFilter: ['style'] });
+          }).observe(head, { attributes: true, attributeFilter: ['style'], subtree: true });
         });
       });
       await page.goto('/');
@@ -229,4 +235,62 @@ test.describe('headline animation', () => {
     expect(r.hidden).toBe('true');
     expect(r.sr).toContain('EXPLORE MY PORTFOLIO');
   });
+});
+
+// ---- the animation must not move the page: Google counts every jump (CLS) ----
+for (const vp of [{ width: 1440, height: 900 }, { width: 412, height: 823 }]) {
+  test(`the hero animation causes no layout shift (${vp.width}px)`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    await page.addInitScript(() => {
+      window.__cls = 0;
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto('/');
+    await page.waitForFunction(() => document.querySelector('.hero-sign')?.dataset.state === 'done', null, { timeout: 20000 });
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.__cls)).toBeLessThan(0.02);
+  });
+}
+
+// ---- when the SVG layer hands back to the real text, nothing jumps ----
+test('the letters end exactly where the real text is', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    window.__last = {};
+    document.addEventListener('DOMContentLoaded', () => {
+      for (const [k, sel] of [['name', '.hero-name-cycle'], ['head', '.hero-headline']]) {
+        const el = document.querySelector(sel);
+        new MutationObserver(() => {
+          const sp = [...el.querySelectorAll('.flip-layer tspan')];
+          if (sp.length) window.__last[k] = sp.map((s) => { const r = s.getBoundingClientRect(); return [s.textContent, r.left + r.width / 2, r.top + r.height / 2]; });
+        }).observe(el, { childList: true, subtree: true, characterData: true });
+      }
+    });
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => document.querySelector('.hero-sign')?.dataset.state === 'done', null, { timeout: 20000 });
+  const res = await page.evaluate(() => {
+    const out = [];
+    for (const [k, sel, parts] of [['name', '.hero-name-cycle', ':scope > span'], ['head', '.hero-headline', '.hero-line']]) {
+      const el = document.querySelector(sel); const dom = []; const r = document.createRange();
+      for (const part of el.querySelectorAll(parts)) {
+        const tn = part.firstChild;
+        for (let i = 0; i < tn.length; i++) {
+          if (!/[A-Za-z]/.test(tn.data[i])) continue;
+          r.setStart(tn, i); r.setEnd(tn, i + 1); const b = r.getBoundingClientRect();
+          dom.push([tn.data[i], b.left + b.width / 2, b.top + b.height / 2]);
+        }
+      }
+      const svg = window.__last[k] || [];
+      out.push({ k, n: svg.length, m: dom.length, letters: svg.map((s) => s[0]).join('') === dom.map((d) => d[0]).join(''),
+        dx: Math.max(...svg.map((s, i) => Math.abs(s[1] - dom[i][1]))), dy: Math.max(...svg.map((s, i) => Math.abs(s[2] - dom[i][2]))) });
+    }
+    return out;
+  });
+  for (const r of res) {
+    expect(r.n, r.k).toBe(r.m);
+    expect(r.letters, r.k).toBe(true);
+    expect(r.dx, r.k).toBeLessThan(3);
+    expect(r.dy, r.k).toBeLessThan(3);
+  }
 });

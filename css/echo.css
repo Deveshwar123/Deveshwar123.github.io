@@ -157,7 +157,6 @@ header.site-header {
   --nav-pill-active: rgba(255, 255, 255, .82);
   --nav-pill-hover: rgba(255, 255, 255, .55);
 }
-header.site-header.is-scrolled,
 html.no-js header.site-header { background: transparent; border-bottom: 0; }
 header.site-header[data-ground='dark'] {
   --nav-ink: var(--chalk);
@@ -199,16 +198,6 @@ header.site-header .header-inner {
   margin: 0;
   padding: 0;
   gap: 0;
-}
-header.site-header .primary-nav,
-header.site-header .header-tools {
-  margin: 0;
-  display: contents;
-}
-header.site-header .primary-links {
-  flex-wrap: nowrap;
-  justify-content: center;
-  gap: 2px;
 }
 
 /* --- Three columns: brand | pill | icons --- */
@@ -400,7 +389,7 @@ html.js header.site-header .pause-toggle[hidden] {
   text-align: center;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: calc(clamp(64px, 11.5vw, 200px) * var(--hl-fit, 1));
+  font-size: clamp(64px, 11.5vw, 200px);
   letter-spacing: -.035em;
   line-height: .86;
   text-transform: uppercase;
@@ -410,8 +399,12 @@ html.js header.site-header .pause-toggle[hidden] {
   will-change: transform;
 }
 .hero-line { display: block; }
-/* "PORTFOLIO" is solid ink: no fade at the bottom of the letters */
-.hero-line .nc { display: inline-block; text-align: center; }
+/* "PORTFOLIO" is solid ink: no fade at the bottom of the letters.
+   While the fonts flip, the real text is hidden (it keeps its place) under an SVG layer:
+   changing SVG text never moves the page. */
+.flip-layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.flip-layer text { fill: currentColor; }
+.is-flipping > :not(.flip-layer) { visibility: hidden; }
 
 .hero-sign {
   position: absolute;
@@ -564,14 +557,9 @@ html.js header.site-header .pause-toggle[hidden] {
   .hero { min-height: 100svh; }
   .hero-headline {
     padding-top: 16svh;
-    font-size: calc(clamp(40px, 15vw, 110px) * var(--hl-fit, 1));
+    font-size: clamp(40px, 15vw, 110px);
     letter-spacing: -.03em;
   }
-  picture.hero-portrait {
-    width: 78vw;
-    max-height: 74svh;
-  }
-  picture.hero-portrait img { max-height: 74svh; }
 
   /* Meta lifts off the bottom so the portrait never sits under the text. */
   .hero-meta {
@@ -612,55 +600,9 @@ html.js header.site-header .pause-toggle[hidden] {
   overflow: visible !important;
 }
 
-.footer-controls fieldset.segmented {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  margin: 0;
-  border: 1px solid var(--line-dark, rgba(255, 255, 255, 0.2));
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.footer-controls .segment {
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 11px;
-  color: var(--chalk-2, rgba(255, 255, 255, 0.7));
-}
-
-.footer-controls .segment input {
-  cursor: pointer;
-}
-
-.footer-right {
-  display: flex;
-  align-items: center;
-  gap: var(--s3, 1rem);
-  flex-wrap: wrap;
-}
-
 @media (max-width: 768px) {
   :root {
     --header-h: 72px;
-  }
-  .site-footer .footer-primary {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
-  }
-  .footer-right {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-    width: 100%;
   }
   .footer-controls {
     width: auto;
@@ -680,9 +622,7 @@ html.js header.site-header .pause-toggle[hidden] {
     animation: none !important;
     transition: none !important;
   }
-  .hero-headline,
-  .hero-portrait { transform: none !important; }
-  .hero-portrait { transform: translateX(-50%) !important; }
+  .hero-headline { transform: none !important; }
   .hero-scroll:hover { transform: none !important; }
 }
 html[data-motion='reduced'] .loader { display: none !important; }
@@ -693,7 +633,6 @@ html[data-motion='reduced'] *::after {
   transition: none !important;
 }
 html[data-motion='reduced'] .hero-headline { transform: none !important; }
-html[data-motion='reduced'] .hero-portrait { transform: translateX(-50%) !important; }
 
 /* Forced colours: keep the chrome visible */
 @media (forced-colors: active) {
@@ -793,7 +732,7 @@ html.js:not([data-motion='reduced']) [data-reveal].is-in {
   color: var(--ink);
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: calc(15cqi * var(--name-fit, 1));
+  font-size: 15cqi;
   line-height: 1;
   letter-spacing: -0.015em;
   white-space: nowrap;
@@ -819,4 +758,3 @@ html.js .hero-name-cycle { opacity: 0; }
 html[data-motion='reduced'] .hero-sign .sig-svg { opacity: 0; }
 html[data-motion='reduced'] .hero-name-cycle { opacity: 1; }
 /* letter cells while the name runs through the alphabet (fixed to the final letter's width) */
-.hero-name-cycle .nc { display: inline-block; text-align: center; }

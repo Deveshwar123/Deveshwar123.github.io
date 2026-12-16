@@ -606,39 +606,6 @@ export function renderContact(d, art) {
     </section>`;
 }
 
-export function renderFooter(d) {
-  const F = d.config.labels.footer;
-  const year = new Date().getFullYear();
-  const privacyLabel = F.privacy ?? 'Privacy';
-  const privacyHref = F.privacyHref ?? 'privacy/';
-  const radios = (name, opts) => opts.map(([value, label]) => html`<label class="segment"><input type="radio" name="${name}" value="${value}"><span>${label}</span></label>`);
-  return html`
-  <footer class="site-footer" data-ground="dark">
-    <div class="footer-inner">
-      <div class="footer-primary">
-        <p class="footer-copy">© <time datetime="${year}">${year}</time> <span class="footer-name">${d.resume.person.name}</span></p>
-        <div class="footer-right">
-          <a class="footer-privacy" href="${privacyHref}">${privacyLabel}</a>
-          <div class="footer-controls">
-            <fieldset class="segmented" data-motion-control>
-              <legend class="visually-hidden">${F.motion}</legend>
-              ${radios('motion', [['system', F.motionSystem], ['reduced', F.motionReduced]])}
-            </fieldset>
-          </div>
-        </div>
-      </div>
-      <div class="footer-secondary">
-        <p class="footer-note">${F.note}</p>
-        <details class="photo-credits">
-          <summary>${F.credits}</summary>
-          <ul>
-${Object.values(d.config.photos.items).map((c) => html`            <li><a href="${safeUrl(c.source)}">${c.title}</a> by ${c.author}, <a href="${safeUrl(c.licenseUrl)}">${c.license}</a> (${F.creditsChanges})</li>\n`)}          </ul>
-        </details>
-      </div>
-    </div>
-  </footer>`;
-}
-
 export function personJsonLd(d) {
   const { person, links, education } = d.resume;
   const ld = {

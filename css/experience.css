@@ -57,7 +57,6 @@
 }
 
 .experience.is-pinned .xp-track,
-.experience.is-pinned .xp-progress-bar,
 .experience.is-pinned .xp-ghost {
   will-change: transform;
 }
@@ -76,25 +75,6 @@
 }
 
 /* Progress bar top-right */
-.xp-progress {
-  position: absolute;
-  top: clamp(1.5rem, 3vw, 2.75rem);
-  right: clamp(1.5rem, 4vw, 4rem);
-  width: clamp(80px, 12vw, 160px);
-  height: 2px;
-  background: rgba(255, 255, 255, 0.15);
-  z-index: 10;
-  overflow: hidden;
-  border-radius: 1px;
-}
-
-.xp-progress-bar {
-  height: 100%;
-  width: 100%;
-  background: #ffffff;
-  transform-origin: left center;
-  transform: scaleX(var(--xp-p, 0));
-}
 
 /* BEHIND: Giant parallax ghost text */
 .xp-ghost {
@@ -138,24 +118,6 @@
   flex-wrap: wrap;
 }
 
-.xp-field-tags {
-  display: inline-flex;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  gap: 0.35rem;
-}
-
-.xp-field-tags li {
-  display: inline;
-}
-
-.xp-field-tags li + li::before {
-  content: '/ ';
-  opacity: 0.5;
-  margin-right: 0.35rem;
-}
-
 .xp-tag {
   letter-spacing: 0.12em;
 }
@@ -191,39 +153,6 @@
 }
 
 /* RGB-split glitch */
-.xp-role-title.is-glitch::before,
-.xp-role-title.is-glitch::after {
-  content: attr(data-text);
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  font-family: inherit;
-  font-stretch: inherit;
-  font-weight: inherit;
-  font-size: inherit;
-  text-transform: inherit;
-  line-height: inherit;
-  letter-spacing: inherit;
-  -webkit-text-fill-color: initial;
-  background: none;
-  text-shadow: none;
-  opacity: 0.6;
-}
-
-.xp-role-title.is-glitch::before {
-  color: #ff003c;
-  transform: translateX(-4px);
-  clip-path: polygon(0 15%, 100% 15%, 100% 48%, 0 48%);
-}
-
-.xp-role-title.is-glitch::after {
-  color: #00f0ff;
-  transform: translateX(4px);
-  clip-path: polygon(0 54%, 100% 54%, 100% 86%, 0 86%);
-}
 
 /* Organisation + location line */
 .xp-org-loc {
@@ -364,10 +293,6 @@
   .xp-milestone {
     max-width: 100%;
   }
-
-  .xp-progress {
-    display: none !important;
-  }
 }
 
 .no-js .experience {
@@ -414,10 +339,6 @@
 .no-js .xp-body {
   margin-left: 0;
   max-width: 100%;
-}
-
-.no-js .xp-progress {
-  display: none;
 }
 
 /* Desktop with motion: the pin must stay sticky whatever older section rules say. */
@@ -474,7 +395,6 @@
 /* heading below the header row, on the same left edge as the panel text */
 #experience .section-head { left: auto; margin-left: clamp(1.5rem, 12vw, 12rem); top: clamp(88px, 11vh, 120px); }
 /* progress line sits with the counter, bottom right, not under the header icons */
-#experience .xp-progress { top: auto; left: auto; right: clamp(1.5rem, 4vw, 4rem); bottom: calc(clamp(1.5rem, 4vh, 3rem) + 1.6rem); }
 
 /* ghost word sized to its length so it always fits the screen (Outfit caps ~0.72em wide) */
 #experience .xp-ghost { font-size: min(24vw, calc(118vw / var(--ghost-len, 6))); }
@@ -496,7 +416,6 @@
 }
 
 /* the jump row replaces the thin progress line */
-#experience .xp-progress { display: none; }
 .xp-index {
   position: absolute;
   left: clamp(1.5rem, 12vw, 12rem);

@@ -3,10 +3,14 @@
 // is done (~3 s) the name joins in, and from then on both flip together, each step longer,
 // easing into their clean fonts (from CSS); then every letter of both runs through the alphabet
 // and lands on its own letter. Plays once. Reduced motion and no-JS show the clean text at once.
+//
+// The flipping is drawn on an SVG layer laid over the real text (which is hidden, not removed,
+// while it runs). Changing SVG text never moves the page, so the animation causes no layout
+// shift; at the end the layer goes and the real text, in the same place, shows again.
 import { NAME_FONTS } from './name-fonts.js';
 
 const SIGNED_MS = 3000 + 350; // last stroke ends at 3.0 s, then a short hold
-const FADE_MS = 220;          // the signature fades before the fonts start
+const FADE_MS = 220;          // the signature fades before the name joins
 const FAST_MS = 34;           // about two frames per font at the start
 const SLOW_EXTRA_MS = 360;    // added by the last step
 const EASE_POWER = 7;         // stays fast for most of the run, then slows sharply
@@ -14,72 +18,97 @@ const EASE_POWER = 7;         // stays fast for most of the run, then slows shar
 const LETTER_STEP_MS = 16;    // a new letter every frame
 const LETTER_STAGGER_MS = 18; // each letter starts just after the one to its left
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
 const family = (i) => `Name Font ${String(i + 1).padStart(2, '0')}`;
 const isLetter = (ch) => /[A-Za-z]/.test(ch);
 
 // One piece of text that flips fonts and decodes: the name, or the headline.
-// `parts` are its lines/words; `bounds()` is the box each font is fitted into.
-function makeTarget(el, parts, fitVar, bounds) {
-  const t = { el, parts, fitVar, cleanFit: 1, cells: null };
-  t.apply = (font) => {
-    if (font) {
-      el.style.fontFamily = `"${font.family}", var(--font-display)`;
-      el.style.fontWeight = String(font.weight);
-      el.style.fontStyle = font.style;
-    } else {
-      el.style.removeProperty('font-family');
-      el.style.removeProperty('font-weight');
-      el.style.removeProperty('font-style');
-    }
-  };
-  // ink size of the text at fit 1 (a Range measures the text itself, even inside block lines)
-  t.size = () => {
+// `parts` are its lines; `maxWidth()` is the widest a line may be drawn.
+function makeTarget(el, parts, maxWidth) {
+  const t = { el, parts, layer: null, lines: [] };
+
+  // Build the layer from the clean text as laid out now: one <text> per line, placed on the
+  // real line's baseline and centre, with each letter's final position kept for the decode.
+  t.build = () => {
+    const cs = getComputedStyle(el);
+    t.base = { family: cs.fontFamily, weight: cs.fontWeight, style: cs.fontStyle, size: parseFloat(cs.fontSize), spacing: cs.letterSpacing };
+    const layer = document.createElementNS(SVG_NS, 'svg');
+    layer.setAttribute('class', 'flip-layer');
+    layer.setAttribute('aria-hidden', 'true');
+    el.append(layer);
+    t.layer = layer;
+    const L = layer.getBoundingClientRect();
+    const k = L.width / Math.max(1, el.clientWidth) || 1; // the headline may be scaled a little
     const r = document.createRange();
-    let w = 0; let h = 0;
-    for (const p of parts) {
+    t.lines = parts.map((p) => {
+      const text = p.textContent;
       r.selectNodeContents(p);
       const b = r.getBoundingClientRect();
-      w = Math.max(w, b.width); h += b.height;
-    }
-    return { w, h };
-  };
-  t.measure = (font, clean) => {
-    t.apply(font);
-    el.style.setProperty(fitVar, '1');
-    const { w, h } = t.size();
-    const b = bounds(clean);
-    return Math.min(1, b.w / Math.max(1, w), b.h / Math.max(1, h));
-  };
-  t.show = (font) => {
-    t.apply(font);
-    el.style.setProperty(fitVar, String(font ? font[fitVar] : t.cleanFit));
-  };
-  t.finishLetters = () => { if (t.cells) for (const c of t.cells) c.el.textContent = c.target; };
-  // split into one fixed-width span per letter (em widths follow the font size, so nothing
-  // jiggles); spaces and other characters stay as plain text
-  t.split = () => {
-    const fs = parseFloat(getComputedStyle(el).fontSize) || 16;
-    t.cells = [];
-    for (const p of parts) {
-      const text = p.textContent;
-      p.textContent = '';
-      for (const ch of text) {
-        if (!isLetter(ch)) { p.append(ch); continue; }
-        const span = document.createElement('span');
-        span.className = 'nc';
-        span.textContent = ch;
-        p.append(span);
-        t.cells.push({ el: span, target: ch });
+      const node = document.createElementNS(SVG_NS, 'text');
+      layer.append(node);
+      t.style(node, null, 1);
+      node.textContent = text;
+      // baseline: place at y=0, the box top is then -ascent; the real line's box top is b.top
+      node.setAttribute('x', '0'); node.setAttribute('y', '0');
+      const bb = node.getBBox();
+      const baseline = (b.top - L.top) / k - bb.y;
+      const left = (b.left - L.left) / k;
+      // each letter's centre, read off the real text (browsers differ in how SVG spaces letters)
+      const centers = [];
+      const tn = p.firstChild;
+      for (let i = 0; i < text.length; i++) {
+        r.setStart(tn, i); r.setEnd(tn, i + 1);
+        const c = r.getBoundingClientRect();
+        centers.push((c.left + c.width / 2 - L.left) / k);
       }
-    }
-    t.cells.forEach((c, i) => {
-      c.el.style.width = `${(c.el.getBoundingClientRect().width / fs).toFixed(4)}em`;
-      c.base = c.target === c.target.toUpperCase() ? 65 : 97;
-      c.steps = Math.max(0, c.target.charCodeAt(0) - c.base);
-      c.delay = i * LETTER_STAGGER_MS;
-      c.el.textContent = String.fromCharCode(c.base);
+      const line = { node, text, baseline, cx: left + (b.width / k) / 2, left, centers, cleanW: b.width / k, cleanH: bb.height };
+      node.setAttribute('y', String(baseline));
+      t.center(line);
+      return line;
     });
   };
+  t.style = (node, font, fit) => {
+    node.style.fontFamily = font ? `"${font.family}", ${t.base.family}` : t.base.family;
+    node.style.fontWeight = font ? String(font.weight) : t.base.weight;
+    node.style.fontStyle = font ? font.style : t.base.style;
+    node.style.fontSize = `${(t.base.size * fit).toFixed(2)}px`;
+    node.style.letterSpacing = t.base.spacing;
+  };
+  t.center = (line) => { line.node.setAttribute('x', String(line.cx)); line.node.setAttribute('text-anchor', 'middle'); };
+  // how much a font must shrink so every line fits its box (never grows past the clean size)
+  t.fit = (font) => {
+    let fit = 1;
+    for (const line of t.lines) {
+      t.style(line.node, font, 1);
+      const w = line.node.getComputedTextLength();
+      const h = line.node.getBBox().height;
+      fit = Math.min(fit, maxWidth(line) / Math.max(1, w), (line.cleanH * 1.1) / Math.max(1, h));
+    }
+    return fit;
+  };
+  t.show = (font) => { for (const line of t.lines) t.style(line.node, font, font ? font.fits.get(t) : 1); };
+  // decode: one <tspan> per letter, each centred on its letter's final spot, so nothing jiggles
+  t.split = () => {
+    t.cells = [];
+    for (const line of t.lines) {
+      const node = line.node;
+      node.textContent = '';
+      node.setAttribute('text-anchor', 'middle');
+      node.removeAttribute('x');
+      [...line.text].forEach((ch, i) => {
+        if (!isLetter(ch)) return;
+        const span = document.createElementNS(SVG_NS, 'tspan');
+        span.setAttribute('x', String(line.centers[i]));
+        span.setAttribute('y', String(line.baseline));
+        node.append(span);
+        const base = ch === ch.toUpperCase() ? 65 : 97;
+        t.cells.push({ el: span, target: ch, base, steps: Math.max(0, ch.charCodeAt(0) - base) });
+      });
+    }
+    t.cells.forEach((c, i) => { c.delay = i * LETTER_STAGGER_MS; c.el.textContent = String.fromCharCode(c.base); });
+  };
+  t.begin = () => el.classList.add('is-flipping');
+  t.end = () => { el.classList.remove('is-flipping'); t.layer?.remove(); t.layer = null; t.lines = []; t.cells = null; };
   return t;
 }
 
@@ -91,48 +120,28 @@ export function initHeroName({ reduced = false } = {}) {
   const root = document.documentElement;
   let ro = null;
   let mo = null;
+  let running = false;
 
   const targets = [];
-  const nameT = makeTarget(name, [...name.children], '--name-fit',
-    () => ({ w: box.clientWidth * 0.96, h: box.clientHeight * 0.92 }));
+  const nameT = makeTarget(name, [...name.children], () => box.clientWidth * 0.96);
   targets.push(nameT);
-
-  // the headline: every font is fitted inside the clean headline's width (or the viewport's,
-  // whichever is wider) and height, so it never grows into the name below it
+  // the headline: no font may be wider than the clean headline or the screen, whichever is wider
   const head = document.querySelector('.hero-headline');
   const lines = head ? [...head.querySelectorAll('.hero-line')] : [];
-  let headClean = null;
-  if (head && lines.length) {
-    const headT = makeTarget(head, lines, '--hl-fit', (clean) => {
-      if (clean) return { w: Infinity, h: Infinity }; // the clean headline keeps its CSS size
-      const cs = getComputedStyle(head);
-      const avail = head.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      return { w: Math.max(headClean.w, avail * 0.98), h: headClean.h * 1.05 };
-    });
-    targets.push(headT);
-  }
-  const headT = targets[1];
+  const headT = head && lines.length ? makeTarget(head, lines, (line) => {
+    const cs = getComputedStyle(head);
+    const avail = head.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    return Math.max(Math.max(...headT.lines.map((l) => l.cleanW)), avail * 0.98);
+  }) : null;
+  if (headT) targets.push(headT);
 
-  const measureAll = (font) => {
-    for (const t of targets) {
-      if (font) font[t.fitVar] = t.measure(font, false);
-      else {
-        if (t === headT) { t.apply(null); t.el.style.setProperty('--hl-fit', '1'); headClean = t.size(); }
-        t.cleanFit = t.measure(null, true);
-      }
-    }
-  };
-  const showAll = (font) => { for (const t of targets) t.show(font); };
   const settle = () => {
-    for (const t of targets) t.finishLetters();
-    measureAll(null);
-    showAll(null);
+    for (const t of timers) { clearTimeout(t); clearInterval(t); }
+    for (const t of targets) t.end();
+    running = false;
     box.dataset.state = 'done';
   };
 
-  // Each letter runs through the alphabet in order (a, b, c ... or A, B, C ...) and stops on
-  // its own letter; letters start left to right, one frame apart, in the name and the
-  // headline at the same time.
   const decode = () => new Promise((resolve) => {
     for (const t of targets) t.split();
     const cells = targets.flatMap((t) => t.cells);
@@ -157,19 +166,27 @@ export function initHeroName({ reduced = false } = {}) {
   const faces = NAME_FONTS.map((f, i) => {
     const face = new FontFace(family(i), `url(assets/fonts/name/${f.file})`, { weight: String(f.weight), style: f.style, display: 'block' });
     document.fonts.add(face);
-    return face.load().then(() => ({ family: family(i), weight: f.weight, style: f.style })).catch(() => null);
+    return face.load().then(() => ({ family: family(i), weight: f.weight, style: f.style, fits: new Map() })).catch(() => null);
   });
   const allFaces = Promise.all(faces);
 
   const start = async () => {
+    running = true;
     const t0 = performance.now();
     const signed = new Promise((r) => timers.push(setTimeout(r, SIGNED_MS)));
     const timeout = new Promise((r) => timers.push(setTimeout(() => r(null), SIGNED_MS + 1500)));
     const loaded = await Promise.race([allFaces, timeout]);
+    if (!running) return;
     const fonts = (loaded || []).filter(Boolean);
-    measureAll(null);
-    for (const f of fonts) measureAll(f);
-    showAll(null);
+    if (document.fonts?.ready) await document.fonts.ready; // the clean font, for exact positions
+    if (!running) return;
+
+    // the layers are measured off the clean text, then the real text hides under them
+    if (fonts.length) {
+      for (const t of targets) t.build();
+      for (const f of fonts) for (const t of targets) f.fits.set(t, t.fit(f));
+      for (const t of targets) { t.show(null); t.begin(); }
+    }
 
     // the headline flips fast while the signature is written (cycling through the fonts)
     let spin = null;
@@ -180,6 +197,7 @@ export function initHeroName({ reduced = false } = {}) {
       timers.push(spin);
     }
     await signed;
+    if (!running) return;
 
     box.dataset.state = 'signed'; // the signature fades first, then the name joins the fonts
     if (!fonts.length) { timers.push(setTimeout(settle, FADE_MS)); return; }
@@ -190,15 +208,15 @@ export function initHeroName({ reduced = false } = {}) {
     fonts.forEach((f, i) => {
       timers.push(setTimeout(() => {
         if (i === 0) { clearInterval(spin); box.dataset.state = 'cycling'; }
-        showAll(f);
+        for (const tg of targets) tg.show(f);
       }, t));
       t += FAST_MS + SLOW_EXTRA_MS * Math.pow(i / last, EASE_POWER);
     });
     timers.push(setTimeout(async () => {
-      showAll(null);
+      for (const tg of targets) tg.show(null);
       box.dataset.state = 'decoding';
       await decode();
-      box.dataset.state = 'done';
+      settle();
     }, t));
   };
 
@@ -208,15 +226,15 @@ export function initHeroName({ reduced = false } = {}) {
     mo.observe(root, { attributes: true, attributeFilter: ['class'] });
   }
 
-  // keep the settled text fitted when the window changes size
+  // the layers are laid out for one window size: if it changes mid-run, finish at once
   if ('ResizeObserver' in window) {
-    ro = new ResizeObserver(() => { if (box.dataset.state === 'done') settle(); });
+    let first = true;
+    ro = new ResizeObserver(() => { if (first) { first = false; return; } if (running) settle(); });
     ro.observe(box);
   }
 
   return {
     destroy() {
-      for (const t of timers) { clearTimeout(t); clearInterval(t); }
       mo?.disconnect();
       ro?.disconnect();
       settle();

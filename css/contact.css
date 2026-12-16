@@ -322,79 +322,11 @@
   text-decoration: underline;
 }
 
-.contact-mono-sep {
-  color: #404040;
-}
-
 /* --------------------------------------------------------------------------
    C) FOOTER
    -------------------------------------------------------------------------- */
 
-.site-footer {
-  background-color: #000000;
-  color: #888888;
-  border-top: 1px solid #1a1a1a;
-  padding: clamp(2rem, 4vw, 3rem) clamp(1.25rem, 5vw, 4rem);
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
-  font-size: 0.6875rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.footer-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.75rem;
-}
-
-.footer-primary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-}
-
-.footer-copy {
-  margin: 0;
-  color: #888888;
-}
-
-.footer-name {
-  color: #d4d4d4;
-  font-weight: 600;
-}
-
-.footer-right {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
 /* Footer Privacy Link as small pill */
-.footer-privacy {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.3125rem 0.75rem;
-  border-radius: 9999px;
-  border: 1px solid #262626;
-  background-color: #0d0d0d;
-  color: #888888;
-  text-decoration: none;
-  font-size: 0.625rem;
-  line-height: 1;
-  transition: all 0.2s ease;
-}
-
-.footer-privacy:hover,
-.footer-privacy:focus-visible {
-  color: #ffffff;
-  border-color: #404040;
-  background-color: #171717;
-}
 
 /* Footer Theme + Motion Segmented Controls as small pills */
 .footer-controls {
@@ -403,109 +335,7 @@
   gap: 0.75rem;
 }
 
-.segmented {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px;
-  border-radius: 9999px;
-  border: 1px solid #262626;
-  background-color: #0d0d0d;
-  margin: 0;
-  gap: 2px;
-}
-
-.segment {
-  position: relative;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  margin: 0;
-}
-
-.segment input {
-  /* covers the whole pill: still invisible, but clickable and focusable */
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.segment span {
-  display: inline-block;
-  padding: 0.25rem 0.5625rem;
-  border-radius: 9999px;
-  color: #a3a3a3;
-  font-size: 0.625rem;
-  line-height: 1;
-  transition: all 0.2s ease;
-  user-select: none;
-}
-
-.segment:hover span {
-  color: #d4d4d4;
-}
-
-.segment input:checked + span {
-  background-color: #ffffff;
-  color: #000000;
-  font-weight: 700;
-}
-
-.segment input:focus-visible + span {
-  outline: 2px solid #3b82f6;
-  outline-offset: 1px;
-}
-
 /* Secondary footer row (notes & credits) */
-.footer-secondary {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  color: #525252;
-  font-size: 0.625rem;
-  border-top: 1px solid #141414;
-  padding-top: 1.25rem;
-}
-
-.footer-note {
-  margin: 0;
-  text-transform: none;
-  letter-spacing: 0.02em;
-}
-
-.photo-credits {
-  margin: 0;
-}
-
-.photo-credits summary {
-  cursor: pointer;
-  color: #a3a3a3;
-  user-select: none;
-  transition: color 0.2s ease;
-}
-
-.photo-credits summary:hover {
-  color: #a3a3a3;
-}
-
-.photo-credits ul {
-  list-style: none;
-  padding: 0.75rem 0 0 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  text-transform: none;
-  letter-spacing: 0.02em;
-}
-
-.photo-credits a {
-  color: #888888;
-  text-decoration: underline;
-}
 
 /* --------------------------------------------------------------------------
    LEADERSHIP Leftovers & Anchor
@@ -570,21 +400,6 @@
   .contact-details-mono {
     flex-direction: column;
     gap: 0.375rem;
-  }
-
-  .contact-mono-sep {
-    display: none;
-  }
-
-  .footer-primary {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .footer-right {
-    width: 100%;
-    flex-direction: column;
-    align-items: flex-start;
   }
 
   .footer-controls {

@@ -32,6 +32,8 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['mob
       if (p.liveUrl) await expect(card.getByRole('link', { name: `${p.title} Live site`, includeHidden: true })).toHaveAttribute('href', p.liveUrl);
       if (p.picture.kind === 'shot') {
         const img = card.locator('.repo-shot');
+        // lazy pictures load when their card comes near the screen (WebKit only starts close by)
+        await img.evaluate((i) => i.closest('.repo, article, li')?.scrollIntoView({ block: 'center' }));
         await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
       } else {
         await expect(card.locator('.code-line')).toHaveCount(p.picture.lines.length);

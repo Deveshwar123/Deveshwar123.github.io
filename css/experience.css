@@ -427,3 +427,130 @@
 
 /* decorative ghost words live in a pseudo-element: not read out, not text for contrast checks */
 .xp-ghost::before { content: attr(data-ghost); }
+
+/* ===== Round 3: full-bleed, settled panels, clean ghost words ===== */
+/* old .section padding pushed the pin 46px in from the left: the strip the owner saw */
+#experience.experience { padding-inline: 0; height: calc((var(--xp-n, 1) - 1) * 75vh + 100vh); }
+#experience .xp-pin { margin: 0; max-width: none; width: 100%; left: 0; }
+/* the old design's .role / .activity cards (border, left padding for a timeline dot) */
+#experience .xp-panel.role,
+#experience .xp-panel.activity { border: 0; padding-left: 0; background: none; box-shadow: none; }
+#experience .xp-panel::before { content: none; }
+
+/* one short word per role: solid faint fill, no outline (text-stroke traced the variable
+   font's overlapping contours as boxes), only a gentle drift behind the panel */
+#experience .xp-ghost {
+  left: 50%;
+  font-size: clamp(7rem, 24vw, 26rem);
+  transform: translate(-50%, -50%) translateX(calc((var(--xp-p, 0) * (var(--xp-n, 1) - 1) - var(--xp-index, 0)) * -8vw));
+}
+#experience .xp-ghost::before {
+  -webkit-text-stroke: 0;
+  color: rgba(255, 255, 255, 0.055);
+}
+#experience .xp-ghost { -webkit-text-stroke: 0; color: transparent; }
+
+/* section number + heading: no pill behind, aligned with the panel text */
+#experience .section-head,
+#experience .section-head .kicker { background: none; border: 0; box-shadow: none; }
+#experience .section-head { left: clamp(1.5rem, 12vw, 12rem); padding: 0; }
+
+/* where you are: 03 / 09 */
+.xp-count {
+  position: absolute;
+  right: clamp(1.5rem, 4vw, 4rem);
+  bottom: clamp(1.5rem, 4vh, 3rem);
+  z-index: 5;
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  color: #a3a3a3;
+}
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+  #experience.experience { height: auto; }
+  .xp-count { display: none; }
+}
+/* heading below the header row, on the same left edge as the panel text */
+#experience .section-head { left: auto; margin-left: clamp(1.5rem, 12vw, 12rem); top: clamp(88px, 11vh, 120px); }
+/* progress line sits with the counter, bottom right, not under the header icons */
+#experience .xp-progress { top: auto; left: auto; right: clamp(1.5rem, 4vw, 4rem); bottom: calc(clamp(1.5rem, 4vh, 3rem) + 1.6rem); }
+
+/* ghost word sized to its length so it always fits the screen (Outfit caps ~0.72em wide) */
+#experience .xp-ghost { font-size: min(24vw, calc(118vw / var(--ghost-len, 6))); }
+
+/* ===== Round 4: calmer and easier to read ===== */
+/* plain bright titles: the chrome gradient + shadow sat on top of the grey ghost word */
+#experience .xp-role-title {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: #f5f5f5;
+  text-shadow: none;
+}
+#experience .xp-role-title::before,
+#experience .xp-role-title::after { content: none; }
+
+/* the ghost word is nearly gone while a panel rests and shows during the glide */
+#experience .xp-ghost::before {
+  color: rgba(255, 255, 255, calc(0.012 + 0.07 * var(--xp-glide, 0)));
+}
+
+/* the jump row replaces the thin progress line */
+#experience .xp-progress { display: none; }
+.xp-index {
+  position: absolute;
+  left: clamp(1.5rem, 12vw, 12rem);
+  right: calc(clamp(1.5rem, 4vw, 4rem) + 7rem);
+  bottom: clamp(1.5rem, 4vh, 3rem);
+  z-index: 6;
+}
+.xp-index ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.xp-index a {
+  position: relative;
+  display: inline-block;
+  padding: 0.35rem 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #8f8f8f;
+  transition: color 0.3s ease;
+}
+.xp-index a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.xp-index a:hover,
+.xp-index a:focus-visible { color: #e5e5e5; }
+.xp-index a[aria-current='true'] { color: #ffffff; }
+.xp-index a[aria-current='true']::after { transform: scaleX(1); }
+.xp-index a:focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; }
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+  .xp-index { display: none; }
+}
+html[data-motion='reduced'] .xp-index { display: none; }
+/* the pin starts at the top of the section: old .section padding + the heading's margin made
+   it stick only after 153px, so the first stretch of scroll showed the panel 153px low */
+@media (min-width: 769px) {
+  html.js:not([data-motion='reduced']) #experience.experience { padding-block: 0; }
+  html.js:not([data-motion='reduced']) #experience .section-head { margin: 0 0 0 clamp(1.5rem, 12vw, 12rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #experience.experience { padding-block: clamp(4rem, 10vh, 7rem); }
+}

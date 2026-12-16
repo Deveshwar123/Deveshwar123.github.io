@@ -121,12 +121,12 @@ onMotionChange((m) => {
 // Section scenes: each module exports init<Name>({ reduced }) → { destroy }. One failing
 // leaves its section static; motion changes rebuild them all.
 const SECTIONS = [
-  ['hero-sign', './hero-sign.js', 'initHeroSign'],
   ['about', './about.js', 'initAbout'],
   ['experience', './experience.js', 'initExperience'],
   ['projects', './projects-ribbon.js', 'initProjects'],
   ['ring', './ring.js', 'initRing'],
   ['ide', './ide.js', 'initIde'],
+  ['reveal', './reveal.js', 'initReveal'],
 ];
 let sectionHandles = [];
 async function startSections() {

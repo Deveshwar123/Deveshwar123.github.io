@@ -187,8 +187,16 @@ function onFocusIn(e) {
   const el = e.target;
   if (!el || !el.getBoundingClientRect) return;
   if (el.closest?.('header.site-header') || el.classList?.contains('skip-link')) return;
+  // Only keyboard focus needs this. A click inside <main tabindex="-1"> (the skip-link target)
+  // focuses main itself, and scrolling "main's top" into view threw the page to the top.
+  let keyboard = true;
+  try { keyboard = el.matches(':focus-visible'); } catch { /* old engines: assume keyboard */ }
+  if (!keyboard || el === document.getElementById('main')) return;
+  // pinned (sticky) areas are always on screen while in use
+  if (el.closest?.('.xp-pin, .pr-pin, .about-pin')) return;
   const h = headerHeight() + 16;
   const r = el.getBoundingClientRect();
+  if (r.height > window.innerHeight * 0.8) return; // a whole section: nothing sensible to align
   if (r.top < h) {
     const diff = r.top - h;
     const lenis = window.__lenis;

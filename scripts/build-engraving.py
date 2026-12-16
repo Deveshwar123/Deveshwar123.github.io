@@ -42,6 +42,15 @@ def compute_sky_mask(img_np: np.ndarray) -> np.ndarray:
     mask_im = mask_im.filter(ImageFilter.MinFilter(7))
     mask_im = mask_im.filter(ImageFilter.MaxFilter(3))
 
+    # Calm the tree lines: fill the little sky gaps between leaves (an opening of the sky
+    # removes sky specks), then blur + threshold so tree crowns read as smooth shapes
+    # instead of an outline traced around every leaf.
+    w0, h0 = mask_im.size
+    small = mask_im.resize((max(1, w0 // 3), max(1, h0 // 3)), Image.Resampling.BILINEAR)
+    small = small.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(9))
+    small = small.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+    mask_im = small.resize((w0, h0), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(4))
+
     return np.asarray(mask_im) > 128
 
 
@@ -91,8 +100,13 @@ def extract_architectural_edges(
     # Silhouette rim line
     edges[rim_mask] = 180
 
-    # Prominent architectural edges (filtered inside non-sky)
-    building_interior = non_sky & (mag > 130.0)
+    # Prominent architectural edges (filtered inside non-sky). Foliage is a dense field of
+    # edges; architecture is sparse lines. Keep an edge only where the local edge density is low.
+    strong = (mag > 130.0).astype(np.uint8) * 255
+    density = np.asarray(
+        Image.fromarray(strong, mode="L").filter(ImageFilter.BoxBlur(24))
+    ).astype(np.float32) / 255.0
+    building_interior = non_sky & (mag > 130.0) & (density < 0.045)
     edges[building_interior] = np.clip(mag[building_interior] * 1.2, 140, 240).astype(
         np.uint8
     )

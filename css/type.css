@@ -1,0 +1,31 @@
+/* ===== Type system (loaded last) =====
+   Four sizes for words people read, one mono label size, and the big display type each
+   section already owns. Reading text never drops below 16px and lines stay near 65ch. */
+:root {
+  --fs-body: 1.0625rem;   /* 17px: bullets, milestones, bios */
+  --fs-small: 1rem;       /* 16px: captions, summaries, meta prose */
+  --fs-label: 0.75rem;    /* 12px: mono uppercase labels (never sentences) */
+  --lh-body: 1.6;
+  --measure: 65ch;
+}
+
+/* About: the one-line bio reads as a sentence, not a label */
+.about-bio { font-size: var(--fs-small); text-transform: none; letter-spacing: 0.01em; line-height: 1.55; }
+
+/* Experience milestones */
+.xp-milestone-text { font-size: var(--fs-body); line-height: var(--lh-body); max-width: var(--measure); }
+.xp-milestone-label { font-size: var(--fs-label); }
+.xp-meta-line { font-size: var(--fs-label); }
+
+/* Project details */
+.project .bullets li { font-size: var(--fs-body); line-height: var(--lh-body); max-width: var(--measure); }
+.world-caption { font-size: var(--fs-small); line-height: 1.5; }
+.pr-caption-meta { font-size: 0.8125rem; }
+
+/* More on GitHub: summaries are sentences; the bullet points stay compact inside the cards */
+.ring-card .repo-summary { font-size: 0.9375rem; line-height: 1.5; }
+
+/* Labels everywhere: one size floor */
+.kicker,
+.xp-index a,
+.xp-count { font-size: var(--fs-label); }

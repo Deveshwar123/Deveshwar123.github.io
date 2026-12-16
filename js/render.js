@@ -198,7 +198,12 @@ export function renderExperience(d, art) {
         <h2 class="section-title" id="experience-title">${S.experience.title}</h2>
       </header>
       <div class="xp-pin">
-        <div class="xp-progress" aria-hidden="true"><div class="xp-progress-bar"></div></div>
+        <p class="xp-count" aria-hidden="true"><span class="xp-count-now">01</span> / ${String(items.length).padStart(2, '0')}</p>
+        <nav class="xp-index" aria-label="${L.experienceJump || 'Jump to a role'}">
+          <ol>
+${items.map((item, idx) => html`            <li><a href="#${item.isLeadership ? `activity-${item.id}` : `role-${item.id}`}" data-xp-jump="${idx}"${idx === 0 ? raw(' aria-current="true"') : ''}>${L.experienceShort?.[item.id] || item.organization}</a></li>
+`)}          </ol>
+        </nav>
         <div class="xp-track">
 ${items.map((item, idx) => {
   const idAttr = item.isLeadership ? `activity-${item.id}` : `role-${item.id}`;
@@ -207,10 +212,11 @@ ${items.map((item, idx) => {
   const bullets = item.bullets && item.bullets.length ? item.bullets : (item.description ? [{ text: item.description }] : []);
   const chips = d.resume.experienceChips?.[item.id] ?? item.chips ?? [];
   const year = ghostYear(item);
-  const ghostText = year ? `${item.organization} ${year}` : item.organization;
+  // one short word that fits on screen (configured), else the acronym in brackets, else the first word
+  const ghostText = L.experienceGhost?.[item.id] || (item.organization.match(/\(([A-Z]{2,})\)/)?.[1]) || item.organization.split(/[\s,]+/)[0].toUpperCase();
 
   return html`          <article class="xp-panel${item.isLeadership ? ' activity' : ' role'}${idx === 0 ? ' is-current' : ''}" id="${idAttr}" aria-labelledby="${titleId}" data-vars="--xp-index: ${idx};">
-            <div class="xp-ghost" aria-hidden="true" data-ghost="${ghostText}"></div>
+            <div class="xp-ghost" aria-hidden="true" data-ghost="${ghostText}" data-vars="--ghost-len: ${ghostText.length};"></div>
             <div class="xp-body">
               ${fields.length ? titled(html`<h3 class="xp-role-title" data-text="${item.role}" id="${titleId}">${item.role}</h3>`, fields, L.fields) : html`<h3 class="xp-role-title" data-text="${item.role}" id="${titleId}">${item.role}</h3>`}
               <p class="xp-meta-line">${item.isLeadership ? html`<span class="xp-tag">${S.leadership.title}</span><span class="xp-sep" aria-hidden="true"> · </span>` : ''}<span class="xp-dates">${time(item.dateDisplay, rangeIso(item.dateRange))}</span></p>

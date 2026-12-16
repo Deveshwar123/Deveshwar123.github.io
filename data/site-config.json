@@ -187,7 +187,32 @@
     "about": {
       "title": "About me",
       "kicker": "Discipline & craft"
-    }
+    },
+    "experienceGhost": {
+      "note": "Decorative one-word backdrop behind each Experience panel (aria-hidden).",
+      "vantashala": "VANTASHALA",
+      "quant-research": "QUANT",
+      "radicubs": "RADICUBS",
+      "rha": "RHA",
+      "aggies-in-tech": "AGGIES",
+      "aggie-data-science": "DATA",
+      "maroon-investment": "MAROON",
+      "goldman-steam": "GOLDMAN",
+      "engin": "ENGIN"
+    },
+    "experienceShort": {
+      "note": "Short organisation names for the Experience jump row.",
+      "vantashala": "VantaShala",
+      "quant-research": "Quant Research",
+      "radicubs": "Radicubs",
+      "rha": "RHA",
+      "aggies-in-tech": "Aggies in Tech",
+      "aggie-data-science": "Aggie Data Science",
+      "maroon-investment": "Maroon Investment",
+      "goldman-steam": "Goldman Sachs",
+      "engin": "ENGin"
+    },
+    "experienceJump": "Jump to a role"
   },
   "illustrations": {
     "beats": [

@@ -711,16 +711,22 @@ html[data-motion='reduced'] .hero-portrait { transform: translateX(-50%) !import
    mid-grey for the light ground. On dark grounds lift them to >= 4.5:1 against #000-#141414. */
 [data-ground='dark'] { --copper: #b4b4b4; --muted: #a3a3a3; }
 
-/* ---- Hero pin: the stage holds still while the handwritten name writes itself ---- */
-html.js:not([data-motion='reduced']) .hero { height: 240vh; min-height: 0; overflow: clip; }
+/* ---- Hero stage (no pin: the name writes itself once on load) ---- */
 .hero-stage { position: relative; min-height: 100svh; }
-html.js:not([data-motion='reduced']) .hero-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   html.js .hero { height: auto; }
   html.js .hero-stage { position: relative; height: auto; }
 }
 /* the name sits below the headline, clear of PORTFOLIO and of the side details */
-.hero-sign { top: 66%; width: min(960px, 66vw); }
+.hero-sign {
+  /* starts just under the headline (whose height scales with the width, ~30.5vw), fills the
+     height that is left, and stays clear of the side notes (left one wraps at 15rem).
+     The signature artwork is 0.48 as tall as it is wide. */
+  top: calc(30.5vw + 12px);
+  transform: translateX(-50%);
+  width: min(calc(100vw - 2 * (var(--gutter) + 16rem)), calc((100svh - 30.5vw - 56px) / 0.48), 62vw, 1000px);
+}
+.hero-meta--left { max-width: 15rem; }
 
 /* phones: headline, name, details stack in reading order (no absolute overlap) */
 @media (max-width: 768px) {
@@ -737,4 +743,42 @@ html.js:not([data-motion='reduced']) .hero-stage { position: sticky; top: 0; hei
     margin: 0 !important; padding: 0 !important; white-space: normal !important;
   }
   .hero .hero-fields { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+}
+
+/* ---- Signature writes itself once, after the loader; no scroll needed ----
+   Hidden from the first paint when scripts run (no flash of the finished name); with no JS
+   or reduced motion it simply shows finished. Groups draw in writing order:
+   D, eveshwar, V, ankeswaram, then the underline swash. */
+html.js:not([data-motion='reduced']) .sig-wipe { stroke-dashoffset: 1; }
+html.js.is-loaded:not([data-motion='reduced']) .sig-wipe {
+  animation: sig-draw var(--sig-dur, .6s) cubic-bezier(.45, .05, .35, 1) var(--sig-delay, 0s) forwards;
+}
+.sig-wipe[data-i='0'] { --sig-dur: .45s; --sig-delay: .15s; }
+.sig-wipe[data-i='1'] { --sig-dur: .95s; --sig-delay: .55s; }
+.sig-wipe[data-i='2'] { --sig-dur: .45s; --sig-delay: 1.45s; }
+.sig-wipe[data-i='3'] { --sig-dur: 1.15s; --sig-delay: 1.85s; }
+.sig-wipe[data-i='4'] { --sig-dur: .6s;  --sig-delay: 2.95s; }
+@keyframes sig-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  /* same selector as the hiding rule above, so this one wins */
+  html.js:not([data-motion='reduced']) .sig-wipe,
+  html.js.is-loaded:not([data-motion='reduced']) .sig-wipe { stroke-dashoffset: 0; animation: none; }
+}
+
+/* ---- Every redesigned section is full-bleed at any screen width ----
+   The old .section max-width left a ~92px gutter on wide screens (1728px): the page's #0a0a0a
+   showed as a grey strip beside black sections and clipped the Experience ghost words. */
+main#main { background: #000; }
+main#main > section,
+main#main > .section { max-width: none; width: 100%; margin-inline: 0; }
+
+/* ---- Gentle entrances (js/reveal.js): rise ~12px and fade in once, one easing ---- */
+html.js:not([data-motion='reduced']) [data-reveal]:not(.is-in) { opacity: 0; translate: 0 12px; }
+/* the fade runs only on the way in; hiding (before it arrives) is instant */
+html.js:not([data-motion='reduced']) [data-reveal].is-in {
+  transition: opacity .7s cubic-bezier(.22, 1, .36, 1) var(--reveal-delay, 0ms),
+              translate .7s cubic-bezier(.22, 1, .36, 1) var(--reveal-delay, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.js [data-reveal]:not(.is-in) { opacity: 1; translate: none; }
 }

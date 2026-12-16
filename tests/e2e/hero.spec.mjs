@@ -50,3 +50,61 @@ for (const [w, h] of [[1280, 720], [1440, 900], [1728, 1080]]) {
     });
   });
 }
+
+// ---- the name flips through a series of fonts after it is signed, then lands on a clean font ----
+test('the signature has no underline stroke after the name', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.hero-sign .sig-wipe')).toHaveCount(4);
+});
+
+test('after signing, the name flips through the fonts and settles on a clean one', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.waitForFunction(() => document.documentElement.classList.contains('is-loaded'), null, { timeout: 9000 });
+  const seen = new Set();
+  const t0 = Date.now();
+  while (Date.now() - t0 < 9000) {
+    const f = await page.evaluate(() => { const el = document.querySelector('.hero-name-cycle'); return el && getComputedStyle(el).opacity > 0.5 ? getComputedStyle(el).fontFamily : null; });
+    if (f) seen.add(f);
+    await page.waitForTimeout(60);
+  }
+  expect(seen.size).toBeGreaterThanOrEqual(8);
+  const end = await page.evaluate(() => ({
+    font: getComputedStyle(document.querySelector('.hero-name-cycle')).fontFamily,
+    nameOpacity: parseFloat(getComputedStyle(document.querySelector('.hero-name-cycle')).opacity),
+    signOpacity: parseFloat(getComputedStyle(document.querySelector('.hero-sign .sig-svg')).opacity),
+  }));
+  expect(end.font).toMatch(/Outfit/);
+  expect(end.nameOpacity).toBe(1);
+  expect(end.signOpacity).toBe(0);
+  // the settled name sits under the headline and clear of the side notes
+  const r = await page.evaluate(() => {
+    const box = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+    return { name: box(document.querySelector('.hero-name-cycle')), head: box(document.querySelector('.hero-headline')), metas: [...document.querySelectorAll('.hero-meta')].map(box) };
+  });
+  expect(r.name.t).toBeGreaterThanOrEqual(r.head.b - 8);
+  for (const m of r.metas) expect(r.name.l < m.r && r.name.r > m.l && r.name.t < m.b && r.name.b > m.t).toBe(false);
+});
+
+test.describe('reduced motion: clean name at once', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('no flipping, the clean name shows straight away', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForTimeout(400);
+    const a = await page.evaluate(() => getComputedStyle(document.querySelector('.hero-name-cycle')).fontFamily);
+    await page.waitForTimeout(1500);
+    const b = await page.evaluate(() => ({ f: getComputedStyle(document.querySelector('.hero-name-cycle')).fontFamily, o: getComputedStyle(document.querySelector('.hero-name-cycle')).opacity }));
+    expect(a).toMatch(/Outfit/);
+    expect(b.f).toBe(a);
+    expect(b.o).toBe('1');
+  });
+});
+
+test.describe('no JavaScript: clean name', () => {
+  test.use({ javaScriptEnabled: false });
+  test('the clean name shows', async ({ page }) => {
+    await page.goto('/');
+    const o = await page.evaluate(() => getComputedStyle(document.querySelector('.hero-name-cycle')).opacity);
+    expect(o).toBe('1');
+  });
+});

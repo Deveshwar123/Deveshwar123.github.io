@@ -2165,10 +2165,10 @@ html[data-motion='reduced'] .hero-portrait { transform: translateX(-50%) !import
 .hero-sign {
   /* starts just under the headline (whose height scales with the width, ~30.5vw), fills the
      height that is left, and stays clear of the side notes (left one wraps at 15rem).
-     The signature artwork is 0.48 as tall as it is wide. */
+     The signature artwork is 0.51 as tall as it is wide. */
   top: calc(30.5vw + 12px);
   transform: translateX(-50%);
-  width: min(calc(100vw - 2 * (var(--gutter) + 16rem)), calc((100svh - 30.5vw - 56px) / 0.48), 62vw, 1000px);
+  width: min(calc(100vw - 2 * (var(--gutter) + 16rem)), calc((100svh - 30.5vw - 56px) / 0.51), 62vw, 1000px);
 }
 .hero-meta--left { max-width: 15rem; }
 
@@ -2201,7 +2201,6 @@ html.js.is-loaded:not([data-motion='reduced']) .sig-wipe {
 .sig-wipe[data-i='1'] { --sig-dur: .95s; --sig-delay: .55s; }
 .sig-wipe[data-i='2'] { --sig-dur: .45s; --sig-delay: 1.45s; }
 .sig-wipe[data-i='3'] { --sig-dur: 1.15s; --sig-delay: 1.85s; }
-.sig-wipe[data-i='4'] { --sig-dur: .6s;  --sig-delay: 2.95s; }
 @keyframes sig-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
   /* same selector as the hiding rule above, so this one wins */
@@ -2226,6 +2225,65 @@ html.js:not([data-motion='reduced']) [data-reveal].is-in {
 @media (prefers-reduced-motion: reduce) {
   html.js [data-reveal]:not(.is-in) { opacity: 1; translate: none; }
 }
+
+/* ---- After signing, the name flips through a series of fonts and settles on a clean one ----
+   js/hero-name.js drives data-state (cycling → done) and data-font. Without JS, or with
+   reduced motion, the clean name shows straight away and the signature is not drawn. */
+@font-face { font-family: 'Name Playfair'; src: url('../assets/fonts/name/playfair.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'Name Fraktur'; src: url('../assets/fonts/name/fraktur.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Name Pixel'; src: url('../assets/fonts/name/pixel.woff2') format('woff2'); font-weight: 600; font-display: block; }
+@font-face { font-family: 'Name Unbounded'; src: url('../assets/fonts/name/unbounded.woff2') format('woff2'); font-weight: 800; font-display: block; }
+@font-face { font-family: 'Name Bebas'; src: url('../assets/fonts/name/bebas.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Name Monoton'; src: url('../assets/fonts/name/monoton.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Name Pacifico'; src: url('../assets/fonts/name/pacifico.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Name DM Serif'; src: url('../assets/fonts/name/dmserif.woff2') format('woff2'); font-style: italic; font-display: block; }
+@font-face { font-family: 'Name Grotesk'; src: url('../assets/fonts/name/grotesk.woff2') format('woff2'); font-weight: 300; font-display: block; }
+
+.hero-sign { container-type: inline-size; }
+.hero-name-cycle {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: calc(15cqi * var(--name-fit, 1));
+  line-height: 1;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  text-align: center;
+  pointer-events: none;
+}
+.hero-name-cycle[data-font='playfair'] { font-family: 'Name Playfair', serif; font-weight: 700; letter-spacing: 0; }
+.hero-name-cycle[data-font='fraktur'] { font-family: 'Name Fraktur', serif; font-weight: 400; letter-spacing: 0; }
+.hero-name-cycle[data-font='pixel'] { font-family: 'Name Pixel', monospace; font-weight: 600; letter-spacing: 0; }
+.hero-name-cycle[data-font='mono'] { font-family: var(--font-mono); font-weight: 500; letter-spacing: -0.03em; }
+.hero-name-cycle[data-font='unbounded'] { font-family: 'Name Unbounded', sans-serif; font-weight: 800; letter-spacing: -0.02em; }
+.hero-name-cycle[data-font='bebas'] { font-family: 'Name Bebas', sans-serif; font-weight: 400; letter-spacing: 0.02em; }
+.hero-name-cycle[data-font='monoton'] { font-family: 'Name Monoton', sans-serif; font-weight: 400; letter-spacing: 0; }
+.hero-name-cycle[data-font='pacifico'] { font-family: 'Name Pacifico', cursive; font-weight: 400; letter-spacing: 0; }
+.hero-name-cycle[data-font='dmserif'] { font-family: 'Name DM Serif', serif; font-style: italic; font-weight: 400; letter-spacing: 0; }
+.hero-name-cycle[data-font='grotesk'] { font-family: 'Name Grotesk', sans-serif; font-weight: 300; letter-spacing: -0.02em; }
+
+/* states: no JS = clean name only; with JS the name waits until the signature is done */
+.hero-sign .sig-svg { transition: opacity .22s ease; }
+html:not(.js) .hero-sign .sig-svg { opacity: 0; }
+html.js .hero-name-cycle { opacity: 0; }
+.hero-sign[data-state='signed'] .sig-svg,
+.hero-sign[data-state='cycling'] .sig-svg,
+.hero-sign[data-state='done'] .sig-svg { opacity: 0; }
+.hero-sign[data-state='cycling'] .hero-name-cycle,
+.hero-sign[data-state='done'] .hero-name-cycle { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  html.js .hero-sign .sig-svg { opacity: 0; }
+  html.js .hero-name-cycle { opacity: 1; }
+}
+html[data-motion='reduced'] .hero-sign .sig-svg { opacity: 0; }
+html[data-motion='reduced'] .hero-name-cycle { opacity: 1; }
 
 /* ---- css/about.css ---- */
 /* Pinned scroll container for ABOUT section */

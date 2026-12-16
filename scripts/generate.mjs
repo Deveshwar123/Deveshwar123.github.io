@@ -24,7 +24,7 @@ if (errors.length) {
 // new URL and browsers can't keep showing a cached older copy.
 const resumeVersion = createHash('sha256').update(readFileSync(join(root, resume.assets.resumePdf.path))).digest('hex').slice(0, 10);
 const projectImages = new Set(readdirSync(new URL('../assets/projects/', import.meta.url)));
-const d = { resume, config, github, resumeVersion, projectImages, signature: signatureMarkup() };
+const d = { resume, config, github, resumeVersion, projectImages, signature: signatureMarkup({ swash: false }) };
 
 // --- SVG artwork ------------------------------------------------------------
 function parseSvg(rel) {

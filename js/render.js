@@ -154,7 +154,7 @@ export function renderHero(d) {
       <h1 id="hero-name" class="visually-hidden">${person.name}</h1>
       <div class="hero-stage">
       <p class="hero-headline" aria-hidden="false">${H.headline.map((line, i) => html`<span class="hero-line hero-line--${i + 1}">${line}</span>`)}</p>
-      <div class="hero-sign">${raw(d.signature)}</div>
+      <div class="hero-sign">${raw(d.signature)}<p class="hero-name-cycle" aria-hidden="true">${person.name.split(' ').map((w) => html`<span>${w}</span>`)}</p></div>
       <div class="hero-meta hero-meta--left">
         <p class="hero-role">${H.roleLine}</p>
         <a class="hero-scroll" href="#about" aria-label="${H.scrollLabel}">${glyph('arrow-down', 'glyph hero-scroll-glyph')}<span class="visually-hidden">${H.seeWork}</span></a>

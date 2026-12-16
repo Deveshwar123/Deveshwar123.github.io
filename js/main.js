@@ -127,6 +127,7 @@ const SECTIONS = [
   ['ring', './ring.js', 'initRing'],
   ['ide', './ide.js', 'initIde'],
   ['reveal', './reveal.js', 'initReveal'],
+  ['hero-name', './hero-name.js', 'initHeroName'],
 ];
 let sectionHandles = [];
 async function startSections() {

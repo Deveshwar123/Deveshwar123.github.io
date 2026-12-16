@@ -27,8 +27,16 @@ function sweep([x0, y0, x1, y1], pitch, slant) {
   return d;
 }
 
-export function signatureMarkup() {
-  const { viewBox, groups } = SIGNATURE;
+// swash: false drops the underline stroke and tightens the viewBox to the name itself
+export function signatureMarkup({ swash = true } = {}) {
+  const groups = swash ? SIGNATURE.groups : SIGNATURE.groups.filter((g) => g.name !== 'swash');
+  let viewBox = SIGNATURE.viewBox;
+  if (!swash) {
+    const pad = 60;
+    const x0 = Math.min(...groups.map((g) => g.bb[0])), y0 = Math.min(...groups.map((g) => g.bb[1]));
+    const x1 = Math.max(...groups.map((g) => g.bb[2])), y1 = Math.max(...groups.map((g) => g.bb[3]));
+    viewBox = [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad];
+  }
   const [vx, vy, vw, vh] = viewBox;
   const masks = [];
   const inks = [];
